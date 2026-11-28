@@ -96,7 +96,8 @@ def generate_samples(
     max_wait: float = ADDON_DEFAULT_MAX_WAIT,
 ) -> Dict[str, Any]:
     """
-    Generate a sample pack: drums by type, bass and melody loops.
+    Generate a sample pack from a finished track or a short loop: drums by type,
+    bass and melody loops, and, from a loop, drum loops under ``drum_loops/``.
 
     Give either a file or an analysis:
 
@@ -112,7 +113,7 @@ def generate_samples(
       ``wait_s`` seconds.
 
     Args:
-        file_path (str, optional): Path to the audio file.
+        file_path (str, optional): Path to the audio file (a finished track, or a loop of 1.5 to 30 s).
         job_type (str, optional): Type of sample pack job to run (default: "sample_pack").
         components (List[str], optional): Components to include in the sample pack (default: ["drums", "bass", "melody"]).
         genre (str, optional): Genre of the track (default: "Default"). Not

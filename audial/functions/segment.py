@@ -71,7 +71,7 @@ def segment(
     max_wait: float = ANALYSIS_DEFAULT_MAX_WAIT,
 ) -> Dict[str, Any]:
     """
-    Analyse a track: its sections, tempo map, bars and key.
+    Analyse a song, or a loop of 30 s or less: its sections, tempo map, bars and key.
 
     Analysis finds your track's sections, tempo and bars in about half a
     minute. Send the mix: no stems are needed. Add audio features, tags,
@@ -91,15 +91,28 @@ def segment(
     time is ``start + k * 60 / bpm``). ``audial.grid.beats_of(result)`` lists
     them; ``expand_beats=True`` adds the lists to the result. See ``audial.grid``.
 
+    A clip of 30 s or less is a loop, decided by its length alone: ``structure``
+    is ``"loop"``, ``tempo_mode`` is ``"constant"`` and there is one section
+    labelled ``LOOP`` (with its ``bars``). Its tempo is assumed from the clip's
+    length as a whole number of bars (1, 2, 4, 8 or 16); if no whole-bar tempo
+    lines up, for example an excerpt not cut on the bar, the measured tempo is
+    used. A loop's ``grid`` includes the downbeat at the clip end, so its
+    ``bar_count`` is the loop's bars + 1: the loop's length in bars is
+    ``sections[0]["bars"]``. A clip with no steady beat is refused with a plain
+    message, and a clip under 1.5 s with ``AudialAPIError`` (``code ==
+    "AUDIO_INVALID"``). A sample pack made from a loop adds drum loops under
+    ``drum_loops/``.
+
     Cost: an analysis counts as one run. Everything added to it (features,
     tags, lyrics, a sample pack) is included.
 
     Args:
-        file_path (str): Path to the audio file (the full mix).
+        file_path (str): Path to the audio file (the full mix, or a loop of 30 s or less).
         genre (str, optional): Genre of the track, from the list in
             ``VALID_GENRES``. It decides between dance section names (INTRO,
             UP, CHORUS, DOWN, OUTRO) and song section names (INTRO, VERSE, UP,
-            CHORUS, OUTRO) when ``edm`` is not given.
+            CHORUS, OUTRO) when ``edm`` is not given. Not used for a loop (its
+            one section is LOOP).
         edm (bool, optional): True for dance section names, False for song
             section names. Default: from the genre, else from the audio.
         features (List[str], optional): Add-ons to run with the analysis, as
@@ -137,8 +150,9 @@ def segment(
                 "time_signature": "4/4",
                 "key": "Bmin",               # None when no key was found
                 "camelot": "10A",            # None when key is None
-                "structure": "dance",        # "dance" (INTRO/UP/CHORUS/DOWN/OUTRO)
-                                             # or "song" (INTRO/VERSE/UP/CHORUS/OUTRO)
+                "structure": "dance",        # "dance" (INTRO/UP/CHORUS/DOWN/OUTRO),
+                                             # "song" (INTRO/VERSE/UP/CHORUS/OUTRO)
+                                             # or "loop" (a clip of 30 s or less: one LOOP)
                 "bar1": 5.768,               # the first downbeat
                 "grid": {"beat_count": 841, "bar_count": 208, "max_error_ms": 24.0,
                          "pieces": [{"start": 0.171, "bpm": 128.99, "bar": -2,

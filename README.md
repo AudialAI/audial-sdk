@@ -14,7 +14,7 @@ The Audial SDK provides a user-friendly interface to Audial's powerful audio pro
 - **Audio Analysis**: Extract BPM, key signatures, and other audio metadata
 - **Song Analysis**: Find a track's sections, tempo and bars in about half a minute, then add audio features, tags, timed lyrics or a sample pack, one call each
 - **Audio Mastering**: Apply professional mastering to your tracks
-- **Sample Pack Generation**: Create reusable samples from audio tracks
+- **Sample Pack Generation**: Create reusable samples from finished tracks or short loops
 - **MIDI Generation**: Convert audio to MIDI data
 - **Sound-to-Vital Resynthesis**: Turn one isolated sound (not a loop) into a Vital synth preset
 - **Sound-to-Serum 2 Resynthesis**: Turn one isolated sound (not a loop) into a Serum 2 preset
@@ -298,6 +298,11 @@ print(f"Key: {analysis['analysis']['key']}")
 Analysis finds your track's sections, tempo, bars and key in about half a minute. Send the mix:
 no stems are needed. Add audio features, tags, lyrics or a sample pack afterwards, one call each,
 whenever you like.
+
+A clip of 30 s or less is analysed as a loop: `structure` is `"loop"` and there is one `LOOP`
+section, with the tempo fitted so the clip is a whole number of bars (`sections[0]["bars"]`). Its
+sample pack adds drum loops under `drum_loops/`. Clips under 1.5 s are refused with
+`AUDIO_INVALID`.
 
 ```python
 song = audial.segment("path/to/audio.mp3", genre="Tech House")

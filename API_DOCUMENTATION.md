@@ -323,6 +323,14 @@ print(f"Key: {key}")
 Analysis finds your track's sections, tempo, bars and key in about half a minute. Add audio
 features, tags, lyrics or a sample pack afterwards, one call each.
 
+**Short loops.** A clip of 30 s or less is analysed as a loop, by its length alone: `structure` is
+`"loop"`, `tempo_mode` is `"constant"` and there is one section labelled `LOOP` (`start_bar` 1, no
+fills). Its tempo is assumed from the length as a whole number of bars (1, 2, 4, 8 or 16); an
+excerpt not cut on the bar keeps its measured tempo. The grid includes the downbeat at the clip
+end, so `grid.bar_count` is the loop's bars + 1 (`sections[0]["bars"]` is its length). A sample
+pack from a loop adds drum loops under `drum_loops/`. A clip under 1.5 s is refused with 400
+`AUDIO_INVALID`; one with no steady beat fails with a plain message.
+
 Send the mix: you get the sections, a tempo map and the key. No stems are needed, and nothing
 has to be prepared. Without `features`, `segment()` is one call
 (`POST /functions/run/segmentation`). It returns the analysis, in analysis format 5, and its
@@ -408,7 +416,8 @@ is in seconds on the track's timeline. Analyses made before format 5 are served 
   "time_signature": "4/4",
   "key": "Bmin",                     # Cmaj, C#min, Bbmaj, ...; None when no key was found
   "camelot": "10A",                  # 1A-12B; None when key is None
-  "structure": "dance",              # "dance" (INTRO/UP/CHORUS/DOWN/OUTRO) or "song" (INTRO/VERSE/UP/CHORUS/OUTRO)
+  "structure": "dance",              # "dance" (INTRO/UP/CHORUS/DOWN/OUTRO), "song" (INTRO/VERSE/UP/CHORUS/OUTRO)
+                                     # or "loop" (a clip of 30 s or less: one LOOP section, see below)
   "bar1": 5.768,                     # the first downbeat
   "grid": {"beat_count": 841, "bar_count": 208, "max_error_ms": 24.0, "pieces": [...]},
   "lead_in": {"start": 0.0, "end": 5.768},   # None when bar 1 is at the start of the file
