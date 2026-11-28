@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.1
+
+Short loops (documentation and the CLI; the API change is server-side, so 2.0.0 already gets it).
+
+- A clip of 30 s or less is analysed as a loop: `structure` is `"loop"`, there is one section
+  labelled `LOOP` with its `bars`, and the tempo is fitted so the clip is a whole number of bars.
+  A loop's `grid` also holds the downbeat at the clip end, so `grid.bar_count` is its bars + 1.
+  `audial segment` prints a loop's own beats and bars.
+- `generate_samples()` on a loop adds drum loops under `drum_loops/` (16, 8, 4 and 1 beats, as
+  many as fit).
+- A clip under 1.5 s is refused before anything runs: `AudialAPIError` with `code ==
+  "AUDIO_INVALID"`. A clip with no steady beat fails with a plain message.
+
 ## 2.0.0
 
 Analysis results are in analysis format 5, the same object the API serves and the website's JSON

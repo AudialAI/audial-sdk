@@ -854,7 +854,7 @@ def test_status_names_cover_the_add_ons():
 
 
 def test_version():
-    assert audial.__version__ == "2.0.0"
+    assert audial.__version__ == "2.0.1"
 
 
 def test_segment_keeps_the_15_positional_order():
@@ -940,3 +940,36 @@ def test_view_object_takes_off_only_the_old_wrapper():
     assert _addon.view_object({"audio_segmentation": {"format_version": 4}}) == {"format_version": 4}
     assert _addon.view_object(FULL_VIEW) is FULL_VIEW
     assert _addon.view_object(None) == {}
+
+
+# A loop's analysis (format 5): 2 bars at 90 BPM. The grid also holds the downbeat at the clip end, so it counts
+# 9 beats and 3 bars; the loop itself is sections[0]["bars"] long.
+LOOP_RESULT = {
+    "analysis_id": "exe-loop",
+    "analysis": {
+        "format_version": 5, "duration": 5.333, "bpm": 90.0, "tempo_mode": "constant", "time_signature": "4/4",
+        "key": "Amin", "camelot": "8A", "structure": "loop", "bar1": 0.0,
+        "grid": {"beat_count": 9, "bar_count": 3, "max_error_ms": 0.0,
+                 "pieces": [{"start": 0.0, "bpm": 90.0023, "bar": 1, "beat": 1, "count": 9}]},
+        "lead_in": None,
+        "sections": [{"label": "LOOP", "start": 0.0, "end": 5.333, "start_bar": 1, "bars": 2, "fills": []}],
+    },
+}
+
+
+def test_cli_segment_prints_a_loops_own_bars(audio_file, capsys):
+    with mock.patch("audial.cli.commands.segment", return_value=LOOP_RESULT), \
+            mock.patch("audial.cli.commands.warmup_reporter", return_value=None):
+        _cli(["segment", audio_file])
+    out = capsys.readouterr().out
+    assert "Beats: 8, bars: 2" in out
+    assert "LOOP" in out
+
+
+def test_cli_segment_prints_a_songs_grid_totals(audio_file, capsys):
+    song = {"analysis_id": "exe-song", "analysis": dict(
+        LOOP_RESULT["analysis"], structure="dance", grid=dict(GRID), sections=[{"label": "INTRO", "start": 0.0}])}
+    with mock.patch("audial.cli.commands.segment", return_value=song), \
+            mock.patch("audial.cli.commands.warmup_reporter", return_value=None):
+        _cli(["segment", audio_file])
+    assert f"Beats: {GRID['beat_count']}, bars: {GRID['bar_count']}" in capsys.readouterr().out

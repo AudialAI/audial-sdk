@@ -91,7 +91,7 @@ def setup_generate_samples_parser(subparsers):
     """Setup the parser for the generate-samples command."""
     parser = subparsers.add_parser(
         'generate-samples',
-        help='Generate a sample pack from an audio file, or from an analysis with --analysis-id'
+        help='Generate a sample pack from a finished track or a short loop, or from an analysis with --analysis-id'
     )
     parser.add_argument('file_path', nargs='?', default=None,
                        help='Path to the audio file (leave out with --analysis-id)')
@@ -110,7 +110,7 @@ def setup_generate_samples_parser(subparsers):
 
 
 SEGMENT_HELP = (
-    "Find a track's sections, tempo and bars in about half a minute. "
+    "Find a song's or loop's sections, tempo and bars in about half a minute (a clip of 30 s or less is one LOOP section). "
     "Add audio features, tags or lyrics afterwards with `audial features`, `audial tags` "
     "and `audial lyrics` on the analysis id it prints"
 )
@@ -119,7 +119,7 @@ SEGMENT_HELP = (
 def setup_segment_parser(subparsers):
     """Setup the parser for the segment command."""
     parser = subparsers.add_parser('segment', help=SEGMENT_HELP, description=SEGMENT_HELP)
-    parser.add_argument('file_path', help='Path to the audio file (the mix; no stems needed)')
+    parser.add_argument('file_path', help='Path to the audio file (the mix, or a loop of 30 s or less; no stems needed)')
     parser.add_argument('--genre', default=None, choices=GENRE_CHOICES,
                        help='Genre of the track; it picks dance or song section names')
     edm = parser.add_mutually_exclusive_group()
@@ -621,9 +621,14 @@ def _print_analysis(result: Dict[str, Any]) -> None:
     grid = data.get("grid") if isinstance(data.get("grid"), dict) else {}
     beats = grid.get("beat_count")
     bars = grid.get("bar_count")
+    sections = data.get("sections") if isinstance(data.get("sections"), list) else []
+    # A loop's grid also holds the downbeat at the clip end, so a loop prints its own bars.
+    first = sections[0] if sections and isinstance(sections[0], dict) else {}
+    loop_bars = first.get("bars") if data.get("structure") == "loop" else None
+    if isinstance(loop_bars, int) and loop_bars > 0:
+        beats, bars = loop_bars * 4, loop_bars
     if beats:
         print(f"Beats: {beats}, bars: {bars}")
-    sections = data.get("sections") if isinstance(data.get("sections"), list) else []
     if sections:
         print("Sections:")
         for section in sections:
