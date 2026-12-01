@@ -20,6 +20,7 @@ from audial.api.constants import (
     DEFAULT_POLLING_INTERVAL,
     FUNCTION_SOUND2VITAL,
     FUNCTION_SOUND2SERUM,
+    FUNCTION_VOX2VOX,
     MAX_RETRIES,
     REQUEST_TIMEOUT,
     STATUS_FUNCTIONS,
@@ -1368,6 +1369,87 @@ class AudialProxy:
             return {"state": "processing", "info": "text2vox initiated but response timed out"}
         except requests.exceptions.RequestException as e:
             raise AudialAPIError(f"text2vox request error: {str(e)}")
+
+    def run_vox2vox(
+        self,
+        original_file: Dict[str, Any],
+        reference_file: Dict[str, Any],
+        consent: bool,
+        mode: str = "singing",
+        pitch: Union[str, int] = "auto",
+        quality: str = "standard",
+        seed: Optional[int] = None,
+        separate: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Run vox2vox: the recording sung or spoken again in the reference voice.
+
+        The API creates its own execution for this call -- the returned
+        dict's "exeId" is the one to poll.
+
+        Args:
+            original_file (Dict[str, Any]): {"filename", "url"} for the
+                uploaded recording (filetype "original").
+            reference_file (Dict[str, Any]): {"filename", "url"} for the
+                uploaded voice (filetype "reference").
+            consent (bool): True confirms "This is my voice, or I have
+                permission from the person whose voice it is." The API
+                refuses anything else.
+            mode (str): "singing" or "speech".
+            pitch (str or int): "auto" or semitones from -24 to 24.
+            quality (str): "fast", "standard" or "high".
+            seed (int, optional): Sent only when set.
+            separate (bool): Separate the vocal from music first.
+
+        Returns:
+            Dict[str, Any]: The execution object (poll get_execution with
+                its "exeId" until state is "completed" or "failed").
+
+        Raises:
+            AudialAPIError: For a refusal, with `status_code` and the API's
+                `code` (INVALID_INPUT, or AUDIO_INVALID for a recording that
+                is too short, too long, silent or unreadable).
+        """
+        user_id = get_user_id(self.api_key)
+
+        vox2vox_input: Dict[str, Any] = {
+            "reference": {
+                "filename": reference_file.get("filename"),
+                "url": reference_file.get("url"),
+            },
+            "consent": consent,
+            "mode": mode,
+            "pitch": pitch,
+            "quality": quality,
+        }
+        if seed is not None:
+            vox2vox_input["seed"] = seed
+        vox2vox_input["separate"] = separate
+
+        request_data = {
+            "userId": user_id,
+            "original": {
+                "filename": original_file.get("filename"),
+                "url": original_file.get("url"),
+            },
+            "vox2vox": vox2vox_input,
+        }
+
+        url = f"{self.base_url}/functions/run/{FUNCTION_VOX2VOX}"
+        headers = get_auth_headers(self.api_key)
+
+        try:
+            response = self.session.post(
+                url,
+                headers=headers,
+                json=request_data,
+                timeout=REQUEST_TIMEOUT,
+            )
+        except requests.exceptions.Timeout:
+            return {"state": "processing", "info": "vox2vox initiated but response timed out"}
+        except requests.exceptions.RequestException as e:
+            raise AudialAPIError(f"vox2vox request error: {str(e)}")
+        return _pipeline_response(response, "vox2vox")
 
     def get_execution(self, exe_id: str) -> Dict[str, Any]:
         """

@@ -141,6 +141,28 @@ TEXT2VOX_LYRICS_MODES = ["auto", "per_note", "1to1"]
 TEXT2VOX_DEFAULT_MAX_WAIT = 360
 TEXT2VOX_DEFAULT_POLL_INTERVAL = 5
 
+# vox2vox ("Vox2Vox"): a recording sung or spoken again in another voice. It
+# runs on the Text to Vocal machines. The recording is uploaded as filetype
+# "original" and the voice as "reference"; results are filetype "generated":
+# vox.wav, plus mix.wav (the converted vocal over the original music) when the
+# vocal was separated first.
+FUNCTION_VOX2VOX = "vox2vox"
+VOX2VOX_MODES = ["singing", "speech"]
+VOX2VOX_QUALITIES = ["fast", "standard", "high"]
+VOX2VOX_PITCH_AUTO = "auto"
+VOX2VOX_PITCH_MIN = -24
+VOX2VOX_PITCH_MAX = 24
+VOX2VOX_SEED_MAX = 2147483647
+# The sentence a caller confirms with consent=True; the same text on every surface.
+VOX2VOX_CONSENT_SENTENCE = (
+    "This is my voice, or I have permission from the person whose voice it is."
+)
+VOX2VOX_VOCAL_FILE = "vox.wav"
+VOX2VOX_MIX_FILE = "mix.wav"
+# A 5-minute recording at "high" quality, plus a cold start, plus the split.
+VOX2VOX_DEFAULT_MAX_WAIT = 900
+VOX2VOX_DEFAULT_POLL_INTERVAL = 5
+
 # ---------------------------------------------------------------------------
 # Machine warm-up (GET /functions/status, and the `warmup` object the API
 # writes onto executions and pipeline steps).
@@ -159,6 +181,7 @@ STATUS_FUNCTIONS = {
     "sound2vital": FUNCTION_SOUND2VITAL,
     "sound2serum": FUNCTION_SOUND2SERUM,
     "text2vox": FUNCTION_TEXT2VOX,
+    "vox2vox": FUNCTION_VOX2VOX,
     "audio_features": FUNCTION_AUDIO_FEATURES,
     "tags": FUNCTION_AUDIO_TAGS,
     "lyrics": FUNCTION_LYRICS,
@@ -171,6 +194,7 @@ WARMUP_STATE_WORKING = "working"
 WARMUP_STATE_DONE = "done"
 
 # Execution-scoped upload filetypes (PUT /files/{userId}/execution/{exeId}/{filetype}/{filename})
+FILETYPE_ORIGINAL = "original"
 FILETYPE_REFERENCE = "reference"
 FILETYPE_MIDI = "midi"
 FILETYPE_MELODY = "melody"
