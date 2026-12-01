@@ -416,3 +416,123 @@ def test_default_wait_covers_a_long_conversion():
     assert params["poll_interval"].default == 5
     # Everything after the two files is keyword-only.
     assert params["consent"].kind is inspect.Parameter.KEYWORD_ONLY
+
+
+# ---------------------------------------------------------------------------
+# CLI: audial vox2vox RECORDING --voice REF --consent [...]
+# ---------------------------------------------------------------------------
+
+CLI_RESULT = {
+    "execution": {"exeId": "exe-789", "state": "completed"},
+    "files": {"folder": "out/exe-789_vox2vox", "files": {"vox.wav": "out/exe-789_vox2vox/vox.wav",
+                                                         "mix.wav": "out/exe-789_vox2vox/mix.wav"}},
+    "vocal": "out/exe-789_vox2vox/vox.wav",
+    "mix": "out/exe-789_vox2vox/mix.wav",
+    "metadata": {"pitch_shift_applied": -12},
+    "pitch_shift_applied": -12,
+    "warnings": ["The voice recording is longer than 15 s, so its clearest 15 s were used."],
+}
+
+
+def _cli(argv):
+    import sys
+    from audial.cli import commands
+    with mock.patch.object(sys, "argv", ["audial"] + argv), \
+            mock.patch("audial.cli.commands.warmup_reporter", return_value=None):
+        return commands.cli()
+
+
+def test_cli_defaults(take, voice):
+    with mock.patch("audial.cli.commands.vox2vox", return_value=CLI_RESULT) as run:
+        _cli(["vox2vox", take, "--voice", voice, "--consent"])
+
+    assert run.call_args.args == (take, voice)
+    kwargs = run.call_args.kwargs
+    assert kwargs["consent"] is True
+    assert kwargs["mode"] == "singing"
+    assert kwargs["pitch"] == "auto"
+    assert kwargs["quality"] == "standard"
+    assert kwargs["seed"] is None
+    assert kwargs["separate"] is False
+
+
+def test_cli_options(take, voice, tmp_path):
+    with mock.patch("audial.cli.commands.vox2vox", return_value=CLI_RESULT) as run:
+        _cli(["vox2vox", take, "--voice", voice, "--consent", "--speech", "--pitch", "-12",
+              "--quality", "high", "--seed", "7", "--separate", "--results-folder", str(tmp_path)])
+
+    kwargs = run.call_args.kwargs
+    assert kwargs["mode"] == "speech"
+    assert kwargs["pitch"] == -12
+    assert kwargs["quality"] == "high"
+    assert kwargs["seed"] == 7
+    assert kwargs["separate"] is True
+    assert kwargs["results_folder"] == str(tmp_path)
+
+
+def test_cli_prints_the_files_and_the_warnings(take, voice, capsys):
+    with mock.patch("audial.cli.commands.vox2vox", return_value=CLI_RESULT):
+        _cli(["vox2vox", take, "--voice", voice, "--consent"])
+
+    out = capsys.readouterr().out
+    assert "Vocal: out/exe-789_vox2vox/vox.wav" in out
+    assert "With music: out/exe-789_vox2vox/mix.wav" in out
+    assert "Pitch shift applied: -12 semitones" in out
+    assert "The voice recording is longer than 15 s" in out
+
+
+def test_cli_without_consent_says_how_to_give_it(take, voice, capsys):
+    with mock.patch("audial.cli.commands.vox2vox") as run:
+        with pytest.raises(SystemExit) as excinfo:
+            _cli(["vox2vox", take, "--voice", voice])
+
+    assert excinfo.value.code == 1
+    run.assert_not_called()
+    assert capsys.readouterr().err.strip() == (
+        'Error: Vox2Vox needs consent: pass --consent to confirm '
+        '"This is my voice, or I have permission from the person whose voice it is."'
+    )
+
+
+@pytest.mark.parametrize("pitch", ["up", "1.5", "auto12"])
+def test_cli_refuses_a_pitch_that_is_not_auto_or_a_number(take, voice, pitch, capsys):
+    with mock.patch("audial.cli.commands.vox2vox") as run:
+        with pytest.raises(SystemExit) as excinfo:
+            _cli(["vox2vox", take, "--voice", voice, "--consent", "--pitch", pitch])
+
+    assert excinfo.value.code == 2          # argparse's usage error
+    run.assert_not_called()
+    assert 'pitch must be "auto" or a whole number of semitones' in capsys.readouterr().err
+
+
+def test_cli_voice_is_required(take):
+    with pytest.raises(SystemExit) as excinfo:
+        _cli(["vox2vox", take, "--consent"])
+    assert excinfo.value.code == 2
+
+
+def test_cli_reports_a_refusal(take, voice, capsys):
+    with mock.patch("audial.cli.commands.vox2vox",
+                    side_effect=AudialValidationError('mode must be one of "singing", "speech"')):
+        with pytest.raises(SystemExit) as excinfo:
+            _cli(["vox2vox", take, "--voice", voice, "--consent"])
+
+    assert excinfo.value.code == 1
+    assert 'Error: mode must be one of "singing", "speech"' in capsys.readouterr().err
+
+
+def test_cli_refuses_bad_input_before_the_cold_start_check(take, voice, capsys):
+    """A refusal costs no network call: the inputs are checked before the status preflight."""
+    import sys
+    from audial.cli import commands
+    with mock.patch.object(sys, "argv", ["audial", "vox2vox", take, "--voice", voice, "--consent",
+                                         "--pitch", "30"]), \
+            mock.patch("audial.cli.commands.warmup_reporter") as preflight, \
+            mock.patch("audial.functions.vox2vox.AudialProxy") as proxy:
+        with pytest.raises(SystemExit) as excinfo:
+            commands.cli()
+
+    assert excinfo.value.code == 1
+    preflight.assert_not_called()
+    proxy.assert_not_called()
+    assert 'Error: pitch must be "auto" or a whole number of semitones from -24 to 24' in capsys.readouterr().err

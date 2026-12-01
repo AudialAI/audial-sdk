@@ -22,6 +22,7 @@ from audial.functions.generate_music import generate_music
 from audial.functions.sound2vital import sound2vital
 from audial.functions.sound2serum import sound2serum
 from audial.functions.text2vox import text2vox
+from audial.functions.vox2vox import vox2vox, check_vox2vox_input
 from audial import pipelines
 from audial import warmup
 from audial.status import status as functions_status
@@ -33,6 +34,11 @@ from audial.api.constants import (
     PIPELINES,
     SILENT_PART_TEXT,
     STATUS_FUNCTIONS,
+    VOX2VOX_CONSENT_SENTENCE,
+    VOX2VOX_PITCH_AUTO,
+    VOX2VOX_PITCH_MAX,
+    VOX2VOX_PITCH_MIN,
+    VOX2VOX_QUALITIES,
 )
 from audial.utils.config import get_api_key, get_results_folder, set_api_key, set_results_folder, get_user_id, set_user_id
 from audial.api.exceptions import AudialError
@@ -305,6 +311,48 @@ def setup_text2vox_parser(subparsers):
     parser.add_argument('--results-folder', help='Folder to save results (uses default if not specified)')
     parser.add_argument('--api-key', help='API key to use (uses default if not specified)')
     parser.set_defaults(func=text2vox_command)
+
+
+def _pitch_arg(value: str):
+    """--pitch: "auto" or a whole number of semitones (the range is the SDK's check)."""
+    if value == VOX2VOX_PITCH_AUTO:
+        return value
+    try:
+        return int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f'pitch must be "{VOX2VOX_PITCH_AUTO}" or a whole number of semitones '
+            f"from {VOX2VOX_PITCH_MIN} to {VOX2VOX_PITCH_MAX}, not {value!r}"
+        )
+
+
+def setup_vox2vox_parser(subparsers):
+    """Setup the parser for the vox2vox command."""
+    parser = subparsers.add_parser(
+        'vox2vox',
+        help='Vox2Vox: your recording, sung or spoken again in another voice you supply'
+    )
+    parser.add_argument('source_file', metavar='RECORDING',
+                       help='Your recording, sung or spoken (1 s to 5 min)')
+    parser.add_argument('--voice', dest='reference_file', metavar='REF', required=True,
+                       help='A recording of the voice to use (at least 3 s; the clearest 15 s are used)')
+    parser.add_argument('--consent', action='store_true',
+                       help=f'Required. Confirms: "{VOX2VOX_CONSENT_SENTENCE}"')
+    parser.add_argument('--speech', action='store_const', dest='mode', const='speech', default='singing',
+                       help='The recording is speech, not singing')
+    parser.add_argument('--pitch', type=_pitch_arg, default=VOX2VOX_PITCH_AUTO, metavar='auto|N',
+                       help='"auto" keeps the key and moves by whole octaves only; '
+                            f'N shifts by N semitones ({VOX2VOX_PITCH_MIN} to {VOX2VOX_PITCH_MAX}) and changes the key')
+    parser.add_argument('--quality', default='standard', choices=VOX2VOX_QUALITIES,
+                       help='Higher is slower')
+    parser.add_argument('--seed', type=int, default=None,
+                       help='The same seed gives the same take; change it for a new take')
+    parser.add_argument('--separate', action='store_true',
+                       help='The recording has music in it: separate the vocal first, '
+                            'and also save the converted vocal over the music')
+    parser.add_argument('--results-folder', help='Folder to save results (uses default if not specified)')
+    parser.add_argument('--api-key', help='API key to use (uses default if not specified)')
+    parser.set_defaults(func=vox2vox_command)
 
 
 def setup_pipeline_parser(subparsers):
@@ -930,6 +978,50 @@ def text2vox_command(args) -> Dict[str, Any]:
         sys.exit(1)
 
 
+def vox2vox_command(args) -> Dict[str, Any]:
+    """Handle the vox2vox command."""
+    if not args.consent:
+        # The SDK's own message names consent=True; on the command line it is a flag.
+        print(f'Error: Vox2Vox needs consent: pass --consent to confirm "{VOX2VOX_CONSENT_SENTENCE}"',
+              file=sys.stderr)
+        sys.exit(1)
+    try:
+        # Refuse bad input before the cold-start check, which calls the API.
+        check_vox2vox_input(args.source_file, args.reference_file, True, args.mode,
+                            args.pitch, args.quality, args.seed, args.separate)
+        result = vox2vox(
+            args.source_file,
+            args.reference_file,
+            consent=True,
+            mode=args.mode,
+            pitch=args.pitch,
+            quality=args.quality,
+            seed=args.seed,
+            separate=args.separate,
+            results_folder=args.results_folder,
+            api_key=args.api_key,
+            on_progress=warmup_reporter("vox2vox", args),
+        )
+
+        print("\nVox2Vox Results:")
+        if result.get("vocal"):
+            print(f"Vocal: {result['vocal']}")
+        if result.get("mix"):
+            print(f"With music: {result['mix']}")
+        shift = result.get("pitch_shift_applied")
+        if shift is not None:
+            print(f"Pitch shift applied: {shift} semitones")
+        for warning in result.get("warnings") or []:
+            print(f"Note: {warning}")
+        print(f"\nResults saved to: {result['files']['folder']}")
+
+        return result
+
+    except AudialError as e:
+        print(f"Error: {str(e)}", file=sys.stderr)
+        sys.exit(1)
+
+
 def pipeline_command(args) -> Dict[str, Any]:
     """Handle the pipeline command."""
     try:
@@ -1076,6 +1168,7 @@ def cli():
     setup_sound2vital_parser(subparsers)
     setup_sound2serum_parser(subparsers)
     setup_text2vox_parser(subparsers)
+    setup_vox2vox_parser(subparsers)
     setup_segment_parser(subparsers)
     setup_addon_parsers(subparsers)
     setup_pipeline_parser(subparsers)
