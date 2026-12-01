@@ -1,10 +1,26 @@
 # Audial SDK
 
-![Audial Logo](./assets/Rectangle110447.png)
+![Audial Logo](https://raw.githubusercontent.com/AudialAI/audial-sdk/main/assets/Rectangle110447.png)
 
 [audialmusic.ai](https://audialmusic.ai?utm_source=github&utm_medium=readme&utm_campaign=sdk) · [API reference](https://audialmusic.ai/resources/api-reference?utm_source=github&utm_medium=readme&utm_campaign=sdk)
 
-A powerful Python SDK for audio analysis and manipulation through the Audial API.
+Python SDK for the Audial API: split stems, get a song's BPM, key and sections, lyrics with word timestamps, audio to MIDI, mastering, sample packs, and Serum 2 or Vital presets from a sample.
+
+## Common tasks
+
+| You want to… | Call |
+|---|---|
+| Get the BPM and key of a song (free, never uses a run) | `audial.analyze("song.mp3")` |
+| Find a song's structure: sections (intro, verse, chorus…) with start times, bars and a tempo map | `audial.segment("song.mp3")` |
+| Get lyrics with a start and end time for every word | `audial.lyrics(analysis_id)` after `segment` |
+| Get energy and danceability per section (a Spotify audio-features replacement) | `audial.audio_features(analysis_id)` after `segment` |
+| Pull the vocals (an acapella) or the instrumental out of a song | `audial.stem_split("song.mp3")` |
+| Convert audio to MIDI, one .mid per stem | `audial.generate_midi("song.mp3")` |
+| Master a mix, optionally to a reference track | `audial.master("mix.wav")` |
+| Turn a song or loop into a sample pack | `audial.generate_samples("song.mp3")`, or `generate_samples(analysis_id=…)` after `segment` |
+| Make a Serum 2 or Vital preset from a one-shot sample | `audial.sound2serum("hit.wav")` / `audial.sound2vital("hit.wav")` |
+
+Every account gets 2 free runs on any function. After that a plan is needed: $10 a month or $100 a year for 100 credits a month ([plans](https://www.audialmusic.ai/product/pricing?utm_source=github&utm_medium=readme&utm_campaign=sdk)).
 
 ## Overview
 
@@ -20,7 +36,7 @@ The Audial SDK provides a user-friendly interface to Audial's powerful audio pro
 - **Sound-to-Serum 2 Resynthesis**: Turn one isolated sound (not a loop) into a Serum 2 preset
 - **Text-to-Vocal Synthesis**: Sing lyrics in the timbre of a reference voice clip
 
-Every function requires an Audial account with an active subscription; without one the API answers HTTP 402 `SUBSCRIPTION_REQUIRED` and the SDK raises `SubscriptionRequiredError`. Files are always given as local paths — the SDK uploads them for you.
+Every account gets 2 free runs on any function. Once they are used, a function needs a plan; without one the API answers HTTP 402 `SUBSCRIPTION_REQUIRED` and the SDK raises `SubscriptionRequiredError`. Files are always given as local paths — the SDK uploads them for you.
 
 The SDK supports both a Python API for integration into your projects and a command-line interface for direct use.
 
@@ -47,7 +63,7 @@ Before installing the Audial SDK, ensure you have the following:
 
 - Python 3.7 or higher
 - pip package manager (typically included with Python)
-- An Audial API key and User ID (obtain from the [Audial website](https://audialmusic.ai?utm_source=github&utm_medium=readme&utm_campaign=sdk))
+- An Audial account: sign in with `audial login`, or create an API key under Apps & API Keys in your profile on the [Audial website](https://audialmusic.ai?utm_source=github&utm_medium=readme&utm_campaign=sdk)
 
 ### Installation Methods
 
@@ -144,7 +160,7 @@ Use the built-in configuration command:
 # Set API key via CLI
 audial config --api-key your_api_key_here
 
-# Set User ID via CLI
+# Only with an older key that does not start with aud_: set your User ID
 audial config --user-id your_user_id_here
 
 # Set results folder
@@ -156,12 +172,13 @@ audial config --show
 
 ### Option 4: Python Code
 
-Set the API key and User ID programmatically in your Python code:
+Set the API key programmatically in your Python code:
 
 ```python
 import audial
 audial.config.set_api_key("your_api_key_here")
-audial.config.set_user_id("your_user_id_here")
+# Only with an older key that does not start with aud_:
+# audial.config.set_user_id("your_user_id_here")
 ```
 
 ### Setting Results Folder
@@ -216,11 +233,11 @@ If you encounter permission errors during installation:
 pip install --user audial-sdk
 ```
 
-### API Key or User ID Issues
+### API Key Issues
 
 If you get authentication errors:
 
-1. Verify your API key and User ID are correct
+1. Verify your API key is correct (an older key that does not start with `aud_` also needs your User ID)
 2. Check that they are being properly set/loaded
 3. Ensure your account has the necessary permissions
 
@@ -229,9 +246,8 @@ If you get authentication errors:
 ```python
 import audial
 
-# Configure your API key and User ID
+# Configure your API key (or run `audial login` once and skip this)
 audial.config.set_api_key("your_api_key_here")
-audial.config.set_user_id("your_user_id_here")
 
 # Stem splitting
 result = audial.stem_split("path/to/audio.mp3")
@@ -677,7 +693,7 @@ audial status
 
 # Configuration
 audial config --api-key your_api_key_here
-audial config --user-id your_user_id_here
+audial config --user-id your_user_id_here   # only with an older key
 audial config --results-folder path/to/results
 audial config --show
 ```

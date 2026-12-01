@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.2
+
+Documentation only; no code changes.
+
+- The README opens with a table of common tasks and the function for each, says every account
+  gets 2 free runs (it said every function needs a subscription), and treats the User ID as
+  needed only with an older key that does not start with `aud_`.
+- PyPI keywords cover BPM and key, song structure, lyrics with word timestamps, audio to MIDI and
+  Serum and Vital presets. The logo shows on PyPI.
+
 ## 2.0.1
 
 Short loops (documentation and the CLI; the API change is server-side, so 2.0.0 already gets it).
