@@ -1078,12 +1078,12 @@ result = audial.text2vox(
     midi_file="path/to/melody.mid",
 )
 
-# Driven by melody audio instead
+# Driven by melody audio instead: plain lyrics, lyrics_mode "auto"
+# (per_note needs midi_file and is refused with melody audio)
 result = audial.text2vox(
     reference_file="path/to/voice_clip.wav",
     lyrics="la la la la",
     melody_audio_file="path/to/melody.wav",
-    lyrics_mode="per_note",
 )
 
 for name, path in result["files"]["files"].items():

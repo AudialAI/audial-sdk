@@ -13,12 +13,13 @@ result = audial.text2vox(
 )
 print(f"Generated files: {list(result['files']['files'].keys())}")
 
-# Driven by melody audio instead, with pipe-delimited per-note lyrics
+# Driven by melody audio instead. Per-note lyrics count syllables against MIDI
+# notes, so they need midi_file; with melody audio the lyrics are plain text and
+# lyrics_mode stays "auto" (per_note, strict_pitch and no_pitch_bends are refused).
 # result = audial.text2vox(
 #     reference_file="path/to/voice_clip.wav",
-#     lyrics="la|la|la|la",
+#     lyrics="la la la la",
 #     melody_audio_file="path/to/melody.wav",
-#     lyrics_mode="per_note",
 # )
 
 metadata = result.get("metadata")
