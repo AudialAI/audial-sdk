@@ -24,7 +24,7 @@ DEV_REQUIRES = [
 
 setup(
     name="audial-sdk",
-    version="2.0.1",
+    version="2.0.2",
     author="Audial Team",
     author_email="support@audial.io",
     description="Python SDK for Audial: AI stem splitting, mastering, MIDI generation, sample packs, song analysis (sections, tempo map, audio features, tags, timed lyrics), music generation, Vital and Serum 2 preset resynthesis, and vocal synthesis",
@@ -37,7 +37,7 @@ setup(
         "Repository": "https://github.com/AudialAI/audial-sdk",
         "Bug Tracker": "https://github.com/AudialAI/audial-sdk/issues",
     },
-    keywords=["audio", "music", "ai", "stem-separation", "mastering", "midi"],
+    keywords=["audio", "music", "ai", "stem-separation", "stems", "acapella", "vocal-remover", "mastering", "midi", "audio-to-midi", "bpm", "key-detection", "song-structure", "music-structure", "segmentation", "lyrics", "word-timestamps", "audio-features", "danceability", "music-tagging", "sample-pack", "serum", "vital", "synth-preset", "mcp"],
     packages=find_packages(),
     classifiers=[
         "Development Status :: 5 - Production/Stable",  # Add this
