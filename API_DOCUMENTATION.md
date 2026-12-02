@@ -1231,7 +1231,7 @@ A dictionary containing:
 - `mix`: Path to `mix.wav`, the converted vocal over the original music; `None` unless
   `separate=True`
 - `metadata`: `generation_metadata`: `duration_s`, `sample_rate`, `pitch_shift_applied`,
-  `engine_version` (an opaque label such as `vox-1y`), `separated` and `warnings`
+  `engine_version` (an opaque label such as `vox-1`), `separated` and `warnings`
 - `pitch_shift_applied`: semitones the recording was moved by (0 or ±12 for `"auto"` in
   singing; it can be fractional in speech)
 - `warnings`: plain sentences; `[]` when there are none

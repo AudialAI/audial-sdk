@@ -287,7 +287,7 @@ def _completed(separated=False, warnings=None):
             "duration_s": 31.2,
             "sample_rate": 44100,
             "pitch_shift_applied": -12,
-            "engine_version": "vox-1y",
+            "engine_version": "vox-1",
             "separated": separated,
             "warnings": warnings if warnings is not None else [],
         },
@@ -366,7 +366,7 @@ def test_returns_the_generation_metadata(take, voice, tmp_path):
     warning = "The voice recording is longer than 15 s, so its clearest 15 s were used."
     result, _, _, _ = _run(take, voice, tmp_path, [_completed(warnings=[warning])])
 
-    assert result["metadata"]["engine_version"] == "vox-1y"
+    assert result["metadata"]["engine_version"] == "vox-1"
     assert result["metadata"]["duration_s"] == 31.2
     assert result["pitch_shift_applied"] == -12
     assert result["warnings"] == [warning]
