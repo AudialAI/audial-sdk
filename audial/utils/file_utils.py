@@ -56,6 +56,38 @@ def download_file(url: str, destination: str) -> str:
     
     return destination
 
+def download_execution_file(api_url: str, headers: dict, destination: str) -> str:
+    """
+    Save a result file from the API's file route to `destination`.
+
+    `GET /files/{user}/execution/{exe}/{type}/{name}` answers JSON `{"url": ...}` pointing at the
+    file, not the file itself: follow the link. A route that answers the bytes is saved as is.
+
+    Raises:
+        AudialError: If the route or the link cannot be read.
+    """
+    from audial.api.exceptions import AudialError
+
+    response = requests.get(api_url, headers=headers, stream=True, timeout=30)
+    if response.status_code != 200:
+        raise AudialError(f"Failed to download the result file: HTTP {response.status_code}")
+    if "json" in (response.headers.get("content-type") or "").lower():
+        try:
+            url = response.json().get("url")
+        except (ValueError, AttributeError):
+            url = None
+        if not url:
+            raise AudialError("Failed to download the result file: the API gave no link to it")
+        try:
+            return download_file(url, destination)
+        except Exception as e:
+            raise AudialError(f"Failed to download the result file: {e}") from e
+    os.makedirs(os.path.dirname(os.path.abspath(destination)), exist_ok=True)
+    with open(destination, "wb") as f:
+        for chunk in response.iter_content(chunk_size=8192):
+            f.write(chunk)
+    return destination
+
 def create_results_dir(base_dir: str, execution_id: str, result_type: str) -> str:
     """
     Create a directory for storing results.

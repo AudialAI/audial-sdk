@@ -17,6 +17,7 @@ from audial.api.constants import API_BASE_URL
 from audial.api.exceptions import AudialError, AudialAPIError
 from audial import warmup as warmup_module
 from audial.utils.config import get_api_key, get_results_folder, get_user_id
+from audial.utils.file_utils import download_execution_file
 
 def generate_midi(
     file_path: Union[str, List[str]],
@@ -267,17 +268,8 @@ def generate_midi(
                     "x-user-id": user_id
                 }
                 
-                response = requests.get(api_url, headers=headers, stream=True, timeout=30)
-                
-                if response.status_code == 200:
-                    with open(file_path, 'wb') as f:
-                        for chunk in response.iter_content(chunk_size=8192):
-                            f.write(chunk)
-                    downloaded_files[filename] = file_path
-                else:
-                    print(f"Failed to download {api_url}, status code: {response.status_code}")
-                    # Print response body for debugging
-                    print(f"Response body: {response.text[:200]}...")
+                download_execution_file(api_url, headers, file_path)
+                downloaded_files[filename] = file_path
             except Exception as e:
                 print(f"Error downloading MIDI file: {str(e)}")
         
