@@ -370,8 +370,10 @@ background as soon as the analysis starts. Until they are ready the API answers
 `409 STEMS_NOT_READY` ("This track is still being prepared. Try again in a minute."); the SDK
 keeps trying for up to `wait_s` seconds (default 600). Audio features need only the mix.
 
-An analysis counts as one run. Everything you add to it (features, tags, lyrics, a sample pack)
-is included. Calling those on their own, without an analysis, counts as a run each. Calling an add-on
+On the 2 free runs, an analysis counts as one run and everything you add to it (features, tags,
+lyrics, a sample pack) is included. On a plan, each call is one credit, and each add-on is its own
+credit. `analyze` (tempo and key) never uses one. Calling an add-on on a file, without an
+analysis, analyses it first (one more run or credit). Calling an add-on
 again returns the same result (`rerun=True` makes a new one).
 
 #### The merged result
@@ -461,8 +463,8 @@ samples = audial.generate_samples(
 )
 ```
 
-From an analysis you already have, the pack reuses its stems and sections, and is included
-with the analysis:
+From an analysis you already have, the pack reuses its stems and sections (included with the
+analysis on the free runs, one credit on a plan):
 
 ```python
 pack = audial.generate_samples(analysis_id=song["analysis_id"], components=["drums", "bass"])

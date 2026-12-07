@@ -490,9 +490,10 @@ full = audial.segment("path/to/audio.mp3", features=["energy", "danceability", "
 print(full["analysis"]["features"]["energy"], full["analysis"]["tags"]["genres"])
 ```
 
-Cost: an analysis counts as one run. Everything you add to it (features, tags, lyrics, a sample
-pack) is included. Calling those on their own, without an analysis, counts as a run each (for
-example `generate_samples(file_path)`, which makes its own analysis).
+Cost: on the 2 free runs, an analysis counts as one run and everything you add to it (features,
+tags, lyrics, a sample pack) is included. On a plan, each call is one credit and each add-on is its
+own credit; `analyze` never uses one. Calling those on their own, without an analysis, counts as a
+run each (for example `generate_samples(file_path)`, which makes its own analysis).
 
 #### The tempo map
 
@@ -551,9 +552,9 @@ the block their run filled in the analysis (read from the merged view, so it mat
   `409 STEMS_NOT_READY` ("This track is still being prepared. Try again in a minute."), and the
   SDK keeps trying for up to `wait_s` seconds. If making the stems failed, the SDK starts it
   again once. Audio features need only the mix.
-- **Cost.** An analysis counts as one run. Everything you add to it (features, tags, lyrics, a
-  sample pack) is included. Calling those on their own, without an analysis, counts as a run
-  each.
+- **Cost.** On the 2 free runs, an analysis counts as one run and everything you add to it
+  (features, tags, lyrics, a sample pack) is included. On a plan, each add-on is its own credit.
+  Calling those on their own, without an analysis, counts as a run each.
 - **Repeats.** A call while that add-on is running, or after it finished, returns that run's
   result instead of starting another; `rerun=True` makes a new one.
 - **Older analyses.** Analyses made by the `segmentation` pipeline before 1.6 work too (their id
@@ -810,7 +811,7 @@ samples_folder = samples["files"]["folder"]
 for sample_name, sample_path in samples["files"]["files"].items():
     print(f"{sample_name}: {sample_path}")
 
-# From an analysis: its stems and sections, included with it
+# From an analysis: its stems and sections (one credit on a plan)
 song = audial.segment("path/to/audio.mp3", genre="Tech House")
 pack = audial.generate_samples(analysis_id=song["analysis_id"], components=["drums", "bass"])
 print(pack["components"])
@@ -1495,8 +1496,8 @@ audial segment path/to/audio.mp3 --api-key your_custom_api_key
 ### Analysis Add-on Commands
 
 `features`, `tags` and `lyrics` take an analysis id (from `audial segment`) or an audio file;
-a file is analysed first. Each waits for its result and prints it. They are included with the
-analysis.
+a file is analysed first. Each waits for its result and prints it. On the 2 free runs they are
+included with the analysis; on a plan each is one credit.
 
 ```bash
 audial features <analysis_id>      # key, energy, danceability, loudness, mode, beat division
