@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.3
+
+- `master()` and `generate_midi()` save the mastered audio and the MIDI file themselves. Up to
+  2.0.2 they saved the API's JSON reply (`{"url": ...}`, under 200 bytes) under the result's file
+  name and reported success. A link that cannot be downloaded now raises `AudialError`.
+
 ## 2.0.2
 
 Documentation only; no code changes.
