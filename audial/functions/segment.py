@@ -103,8 +103,9 @@ def segment(
     "AUDIO_INVALID"``). A sample pack made from a loop adds drum loops under
     ``drum_loops/``.
 
-    Cost: an analysis counts as one run. Everything added to it (features,
-    tags, lyrics, a sample pack) is included.
+    Cost: on the 2 free runs, an analysis counts as one run and everything
+    added to it (features, tags, lyrics, a sample pack) is included. On a
+    plan, each add-on is its own credit.
 
     Args:
         file_path (str): Path to the audio file (the full mix, or a loop of 30 s or less).

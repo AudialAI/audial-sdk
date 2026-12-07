@@ -96,7 +96,7 @@ def setup_generate_samples_parser(subparsers):
     parser.add_argument('file_path', nargs='?', default=None,
                        help='Path to the audio file (leave out with --analysis-id)')
     parser.add_argument('--analysis-id', default=None,
-                       help='Make the pack from an analysis instead (its stems and sections; included with it)')
+                       help='Make the pack from an analysis instead (its stems and sections; included with it on the 2 free runs, one credit on a plan)')
     parser.add_argument('--job-type', default='sample_pack', choices=['sample_pack'],
                        help='Type of sample pack job to run (default: sample_pack)')
     parser.add_argument('--components', nargs='+', default=['drums', 'bass', 'melody'],
@@ -160,7 +160,7 @@ def setup_addon_parsers(subparsers):
     """Setup the parsers for the features, tags and lyrics commands."""
     for name, text in ADDON_COMMANDS.items():
         parser = subparsers.add_parser(name, help=text, description=(
-            text + '. Included with the analysis. Tags and lyrics read the analysis\'s stems, '
+            text + '. Included with the analysis on the 2 free runs; one credit on a plan. Tags and lyrics read the analysis\'s stems, '
             'which are made in the background; until they are ready this waits '
             '("This track is still being prepared").'
         ))

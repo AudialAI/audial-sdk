@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.4
+
+Documentation only; no code changes.
+
+- Credits are described as they are counted: on the 2 free runs an analysis and everything added
+  to it (features, tags, lyrics, a sample pack) count as one run; on a plan each add-on is its own
+  credit, and `analyze` never uses one. The README, API documentation, docstrings, CLI help and
+  examples said add-ons were always included.
+- The version test pins 2.0.4 (2.0.3 left it at 2.0.2).
+
 ## 2.0.3
 
 - `master()` and `generate_midi()` save the mastered audio and the MIDI file themselves. Up to

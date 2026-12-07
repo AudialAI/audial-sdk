@@ -4,8 +4,8 @@ From a file, one call runs the sample-pack pipeline: the analysis and the
 stems start together, then the pack is built from them.
 
 From an analysis you already have, the pack reuses that analysis's stems and
-sections, so nothing is analysed or split again, and it is included with the
-analysis.
+sections, so nothing is analysed or split again (included with the analysis
+on the 2 free runs, one credit on a plan).
 
     python examples/sample_generation.py [path/to/track.mp3]
 
@@ -29,7 +29,7 @@ result = audial.generate_samples(
 )
 print(f"{len(result['files']['files'])} samples in {result['files']['folder']}")
 
-# 2. From an analysis: the analysis counts once, and the pack is included with it.
+# 2. From an analysis: nothing is analysed again (on a plan the pack is one credit).
 analysis = audial.segment(track, genre="Tech House")
 pack = audial.generate_samples(analysis_id=analysis["analysis_id"], components=["drums", "bass"])
 print(f"{len(pack['files']['files'])} samples in {pack['files']['folder']}")
