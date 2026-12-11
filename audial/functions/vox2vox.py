@@ -1,5 +1,5 @@
 """
-vox2vox ("Vox2Vox") for the Audial SDK: a recording sung or spoken again in
+vox2vox ("Vocal to Vocal") for the Audial SDK: a recording sung or spoken again in
 another voice.
 """
 
@@ -60,7 +60,7 @@ def check_vox2vox_input(
     """
     if consent is not True:
         raise AudialValidationError(
-            f'Vox2Vox needs consent: set consent=True to confirm "{VOX2VOX_CONSENT_SENTENCE}"'
+            f'Vocal to Vocal needs consent: set consent=True to confirm "{VOX2VOX_CONSENT_SENTENCE}"'
         )
     if not isinstance(mode, str) or mode not in VOX2VOX_MODES:
         raise AudialValidationError(f"mode must be one of {_one_of(VOX2VOX_MODES)}")
@@ -104,7 +104,7 @@ def vox2vox(
     on_progress: Optional[Callable[[Dict[str, Any]], Any]] = None,
 ) -> dict:
     """
-    Vox2Vox: the same performance in another voice. The words, timing,
+    Vocal to Vocal: the same performance in another voice. The words, timing,
     phrasing and melody of the recording stay; only the voice changes.
 
     The voice is always one you supply. Every run needs ``consent=True``,

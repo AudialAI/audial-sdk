@@ -2,7 +2,7 @@
 
 ## 2.1.0
 
-Vox2Vox: your recording, sung or spoken again in another voice you supply. The words, timing,
+Vocal to Vocal: your recording, sung or spoken again in another voice you supply. The words, timing,
 phrasing and melody stay; only the voice changes.
 
 - `audial.vox2vox(source_file, reference_file, *, consent, mode="singing", pitch="auto",

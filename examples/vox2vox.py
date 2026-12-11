@@ -1,4 +1,4 @@
-"""Example: Vox2Vox, your recording sung or spoken again in another voice.
+"""Example: Vocal to Vocal, your recording sung or spoken again in another voice.
 
 The voice is always one you supply. consent=True confirms: "This is my voice,
 or I have permission from the person whose voice it is."

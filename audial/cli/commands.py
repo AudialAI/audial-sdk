@@ -330,7 +330,7 @@ def setup_vox2vox_parser(subparsers):
     """Setup the parser for the vox2vox command."""
     parser = subparsers.add_parser(
         'vox2vox',
-        help='Vox2Vox: your recording, sung or spoken again in another voice you supply'
+        help='Vocal to Vocal: your recording, sung or spoken again in another voice you supply'
     )
     parser.add_argument('source_file', metavar='RECORDING',
                        help='Your recording, sung or spoken (1 s to 5 min)')
@@ -982,7 +982,7 @@ def vox2vox_command(args) -> Dict[str, Any]:
     """Handle the vox2vox command."""
     if not args.consent:
         # The SDK's own message names consent=True; on the command line it is a flag.
-        print(f'Error: Vox2Vox needs consent: pass --consent to confirm "{VOX2VOX_CONSENT_SENTENCE}"',
+        print(f'Error: Vocal to Vocal needs consent: pass --consent to confirm "{VOX2VOX_CONSENT_SENTENCE}"',
               file=sys.stderr)
         sys.exit(1)
     try:

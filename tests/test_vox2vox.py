@@ -29,7 +29,7 @@ from audial.api.proxy import AudialProxy
 from audial.functions.vox2vox import vox2vox
 
 CONSENT_MESSAGE = (
-    'Vox2Vox needs consent: set consent=True to confirm '
+    'Vocal to Vocal needs consent: set consent=True to confirm '
     '"This is my voice, or I have permission from the person whose voice it is."'
 )
 
@@ -261,7 +261,7 @@ def test_run_vox2vox_keeps_the_api_error_code(fake_response):
 def test_run_vox2vox_402_raises_subscription_required(fake_response):
     proxy = AudialProxy()
     proxy.session.post = mock.MagicMock(
-        return_value=fake_response(402, {"error": "Subscribe to use Vox2Vox.", "code": "SUBSCRIPTION_REQUIRED"})
+        return_value=fake_response(402, {"error": "Subscribe to use Vocal to Vocal.", "code": "SUBSCRIPTION_REQUIRED"})
     )
 
     with pytest.raises(SubscriptionRequiredError):
@@ -489,7 +489,7 @@ def test_cli_without_consent_says_how_to_give_it(take, voice, capsys):
     assert excinfo.value.code == 1
     run.assert_not_called()
     assert capsys.readouterr().err.strip() == (
-        'Error: Vox2Vox needs consent: pass --consent to confirm '
+        'Error: Vocal to Vocal needs consent: pass --consent to confirm '
         '"This is my voice, or I have permission from the person whose voice it is."'
     )
 

@@ -141,7 +141,7 @@ TEXT2VOX_LYRICS_MODES = ["auto", "per_note", "1to1"]
 TEXT2VOX_DEFAULT_MAX_WAIT = 360
 TEXT2VOX_DEFAULT_POLL_INTERVAL = 5
 
-# vox2vox ("Vox2Vox"): a recording sung or spoken again in another voice. It
+# vox2vox ("Vocal to Vocal"): a recording sung or spoken again in another voice. It
 # runs on the Text to Vocal machines. The recording is uploaded as filetype
 # "original" and the voice as "reference"; results are filetype "generated":
 # vox.wav, plus mix.wav (the converted vocal over the original music) when the

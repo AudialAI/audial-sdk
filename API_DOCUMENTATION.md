@@ -23,7 +23,7 @@ This document provides comprehensive documentation for the Audial SDK, including
   - [Sound-to-Serum 2 Resynthesis (sound2serum)](#sound-to-serum-2-resynthesis-sound2serum)
   - [Text-to-Vocal Synthesis (text2vox)](#text-to-vocal-synthesis-text2vox)
     - [Per-note lyrics](#per-note-lyrics)
-  - [Vox2Vox (vox2vox)](#vox2vox-vox2vox)
+  - [Vocal to Vocal (vox2vox)](#vox2vox-vox2vox)
   - [Cold Starts and Service Status](#cold-starts-and-service-status)
   - [Error Handling](#error-handling)
 - [Command Line Interface](#command-line-interface)
@@ -1164,7 +1164,7 @@ tokens[1]                                 # Token(text='', hold=True)
 `auto` and `1to1` are unchanged, and every per-note string that worked before renders
 identically.
 
-### Vox2Vox (vox2vox)
+### Vocal to Vocal (vox2vox)
 
 The same performance in another voice. The words, timing, phrasing and melody of your
 recording stay; only the voice changes. Unlike text2vox, nothing is re-sung from lyrics: the
@@ -1240,7 +1240,7 @@ A dictionary containing:
 
 | Raised | When |
 |--------|------|
-| `AudialValidationError` | Before anything is uploaded: `consent` is not `True` (`Vox2Vox needs consent: set consent=True to confirm "This is my voice, or I have permission from the person whose voice it is."`), an unknown `mode` or `quality`, a `pitch` or `seed` out of range, `separate` not a bool, a missing file, or a MIDI file in either slot |
+| `AudialValidationError` | Before anything is uploaded: `consent` is not `True` (`Vocal to Vocal needs consent: set consent=True to confirm "This is my voice, or I have permission from the person whose voice it is."`), an unknown `mode` or `quality`, a `pitch` or `seed` out of range, `separate` not a bool, a missing file, or a MIDI file in either slot |
 | `AudialAPIError`, `code` `"AUDIO_INVALID"` | The API measured a file before running it: the recording is under 1 s or over 5 min, the voice is under 3 s, either is silent, or it can't be read. Nothing runs |
 | `AudialAPIError` | The run failed (its message is a plain sentence) or timed out |
 
@@ -1837,7 +1837,7 @@ Saves `vox.wav` and `mix.wav` (the converted vocal over the original music) to
 `<results folder>/<exeId>_vox2vox/`. Without `--consent`:
 
 ```
-Error: Vox2Vox needs consent: pass --consent to confirm "This is my voice, or I have permission from the person whose voice it is."
+Error: Vocal to Vocal needs consent: pass --consent to confirm "This is my voice, or I have permission from the person whose voice it is."
 ```
 
 ### Service Status Command

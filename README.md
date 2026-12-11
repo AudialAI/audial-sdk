@@ -19,7 +19,7 @@ Python SDK for the Audial API: split stems, get a song's BPM, key and sections, 
 | Master a mix, optionally to a reference track | `audial.master("mix.wav")` |
 | Turn a song or loop into a sample pack | `audial.generate_samples("song.mp3")`, or `generate_samples(analysis_id=…)` after `segment` |
 | Make a Serum 2 or Vital preset from a one-shot sample | `audial.sound2serum("hit.wav")` / `audial.sound2vital("hit.wav")` |
-| Sing or say your recording again in another voice you supply (Vox2Vox) | `audial.vox2vox("take.wav", "voice.wav", consent=True)` |
+| Sing or say your recording again in another voice you supply (Vocal to Vocal) | `audial.vox2vox("take.wav", "voice.wav", consent=True)` |
 
 Every account gets 2 free runs on any function. After that a plan is needed: $10 a month or $100 a year for 100 credits a month ([plans](https://www.audialmusic.ai/product/pricing?utm_source=github&utm_medium=readme&utm_campaign=sdk)).
 
@@ -36,7 +36,7 @@ The Audial SDK provides a user-friendly interface to Audial's powerful audio pro
 - **Sound-to-Vital Resynthesis**: Turn one isolated sound (not a loop) into a Vital synth preset
 - **Sound-to-Serum 2 Resynthesis**: Turn one isolated sound (not a loop) into a Serum 2 preset
 - **Text-to-Vocal Synthesis**: Sing lyrics in the timbre of a reference voice clip
-- **Vox2Vox**: Your recording, sung or spoken again in another voice you supply: the same words, timing and melody
+- **Vocal to Vocal**: Your recording, sung or spoken again in another voice you supply: the same words, timing and melody
 
 Every account gets 2 free runs on any function. Once they are used, a function needs a plan; without one the API answers HTTP 402 `SUBSCRIPTION_REQUIRED` and the SDK raises `SubscriptionRequiredError`. Files are always given as local paths — the SDK uploads them for you.
 
@@ -616,7 +616,7 @@ audial.text2vox_tokens("amazing|-|-|grace")  # the tokens that will be sent
 
 See [Per-note lyrics](API_DOCUMENTATION.md#per-note-lyrics) for the full reference.
 
-### Vox2Vox (voice to voice)
+### Vocal to Vocal (voice to voice)
 
 The same performance in another voice: the words, timing, phrasing and melody of your
 recording stay, and only the voice changes. The voice is always one you supply, and every run
@@ -719,7 +719,7 @@ audial text2vox voice_clip.wav "la la la la" --midi melody.mid
 audial text2vox voice_clip.wav "amazing|-|-|grace|-|how|sweet|the|sound" \
   --midi melody.mid --lyrics-mode per_note
 
-# Vox2Vox: your recording in another voice (--consent confirms the voice is yours,
+# Vocal to Vocal: your recording in another voice (--consent confirms the voice is yours,
 # or used with permission)
 audial vox2vox my_take.wav --voice voice.wav --consent
 audial vox2vox my_song.wav --voice voice.wav --consent --separate --quality high
