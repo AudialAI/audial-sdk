@@ -36,7 +36,7 @@ def audio_features(
     Prerequisite: an analysis (``audial.segment()``). Audio features read the
     mix, so they can run as soon as the analysis has finished.
 
-    Cost: included with the analysis (free on an analysis of yours). Calling it
+    Cost: included with the analysis on the 2 free runs; one credit on a plan. Calling it
     again returns the same result without a new run; ``rerun=True`` makes a
     new one.
 

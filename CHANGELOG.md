@@ -25,6 +25,22 @@ phrasing and melody stay; only the voice changes.
 - Fixed: the text2vox example with melody audio used `lyrics_mode="per_note"`, which the API
   and the SDK refuse (per-note lyrics need a MIDI melody). It now sends plain lyrics.
 
+## 2.0.4
+
+Documentation only; no code changes.
+
+- Credits are described as they are counted: on the 2 free runs an analysis and everything added
+  to it (features, tags, lyrics, a sample pack) count as one run; on a plan each add-on is its own
+  credit, and `analyze` never uses one. The README, API documentation, docstrings, CLI help and
+  examples said add-ons were always included.
+- The version test pins 2.0.4 (2.0.3 left it at 2.0.2).
+
+## 2.0.3
+
+- `master()` and `generate_midi()` save the mastered audio and the MIDI file themselves. Up to
+  2.0.2 they saved the API's JSON reply (`{"url": ...}`, under 200 bytes) under the result's file
+  name and reported success. A link that cannot be downloaded now raises `AudialError`.
+
 ## 2.0.2
 
 Documentation only; no code changes.

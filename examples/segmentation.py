@@ -2,7 +2,7 @@
 
 Analysis finds the track's sections, tempo and bars in about half a minute,
 from the mix alone. Audio features and tags are added afterwards, one call
-each, on the analysis id; they are included with the analysis.
+each, on the analysis id (included on the 2 free runs, one credit each on a plan).
 
     python examples/segmentation.py [path/to/track.mp3]
 

@@ -17,6 +17,7 @@ from audial.api.constants import API_BASE_URL
 from audial.api.exceptions import AudialError
 from audial import warmup as warmup_module
 from audial.utils.config import get_api_key, get_results_folder, get_user_id
+from audial.utils.file_utils import download_execution_file
 
 
 def master(
@@ -250,29 +251,19 @@ def master(
                 "x-user-id": user_id
             }
             
-            response = requests.get(api_url, headers=headers, stream=True, timeout=30)
-            
-            if response.status_code == 200:
-                with open(local_file_path, 'wb') as f:
-                    for chunk in response.iter_content(chunk_size=8192):
-                        f.write(chunk)
-                
-                print(f"Successfully downloaded mastered file to {local_file_path}")
-                
-                # Return the results
-                return {
-                    "execution": result,
+            download_execution_file(api_url, headers, local_file_path)
+            print(f"Successfully downloaded mastered file to {local_file_path}")
+
+            # Return the results
+            return {
+                "execution": result,
+                "files": {
+                    "folder": result_folder,
                     "files": {
-                        "folder": result_folder,
-                        "files": {
-                            master_filename: local_file_path
-                        }
+                        master_filename: local_file_path
                     }
                 }
-            else:
-                print(f"Failed to download mastered file, status code: {response.status_code}")
-                print(f"Response body: {response.text[:200]}...")
-                raise AudialError(f"Failed to download mastered file: HTTP {response.status_code}")
+            }
         except Exception as e:
             print(f"Error downloading mastered file: {str(e)}")
             raise AudialError(f"Failed to download mastered file: {str(e)}")
