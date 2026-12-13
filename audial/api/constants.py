@@ -58,6 +58,7 @@ EXECUTION_STATE_INITIALIZED = "initialized"
 EXECUTION_STATE_PROCESSING = "processing"
 EXECUTION_STATE_COMPLETED = "completed"
 EXECUTION_STATE_FAILED = "failed"
+EXECUTION_STATE_CANCELLED = "cancelled"
 
 # Default stem options
 DEFAULT_STEM_OPTIONS = ["vocals", "drums", "bass", "other"]

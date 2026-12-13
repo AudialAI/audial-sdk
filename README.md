@@ -645,7 +645,8 @@ print(result["warnings"])             # plain sentences, e.g. a long voice was c
 Missing consent, a MIDI file in either slot, or an option out of range raises
 `AudialValidationError` before anything is uploaded. A recording that is too short, too long
 or silent is refused by the API before it runs: `AudialAPIError` with `code ==
-"AUDIO_INVALID"`.
+"AUDIO_INVALID"`. Each run uses one credit (separation included); a call refused before the
+job starts uses none.
 
 ### Cold Starts
 

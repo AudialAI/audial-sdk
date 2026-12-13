@@ -988,7 +988,8 @@ def vox2vox_command(args) -> Dict[str, Any]:
     try:
         # Refuse bad input before the cold-start check, which calls the API.
         check_vox2vox_input(args.source_file, args.reference_file, True, args.mode,
-                            args.pitch, args.quality, args.seed, args.separate)
+                            args.pitch, args.quality, args.seed, args.separate,
+                            file_labels=("The recording", "--voice"))
         result = vox2vox(
             args.source_file,
             args.reference_file,
@@ -1003,7 +1004,7 @@ def vox2vox_command(args) -> Dict[str, Any]:
             on_progress=warmup_reporter("vox2vox", args),
         )
 
-        print("\nVox2Vox Results:")
+        print("\nVocal to Vocal results:")
         if result.get("vocal"):
             print(f"Vocal: {result['vocal']}")
         if result.get("mix"):

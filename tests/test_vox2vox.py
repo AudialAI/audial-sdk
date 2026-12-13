@@ -401,6 +401,37 @@ def test_a_failed_run_raises_its_plain_sentence(take, voice, tmp_path):
     assert str(excinfo.value) == "vox2vox failed: We couldn't separate the vocal from this recording."
 
 
+def test_a_cancelled_run_stops_polling(take, voice, tmp_path):
+    """A run cancelled from the web app is over: say so instead of polling until max_wait."""
+    import itertools
+    seen = []
+    polls = [{"exeId": "exe-789", "state": "cancelled"}]
+    polls += [{"exeId": "exe-789", "state": "processing"}] * 30
+    with mock.patch("audial.functions.vox2vox.time.time", side_effect=itertools.count(0, 60)):
+        with pytest.raises(AudialAPIError) as excinfo:
+            _run(take, voice, tmp_path, polls, on_progress=seen.append)
+
+    assert str(excinfo.value) == "vox2vox was cancelled"
+    assert [s.get("state") for s in seen] == ["created", "cancelled"]
+
+
+def test_a_run_already_cancelled_when_submitted_is_not_polled(take, voice, tmp_path):
+    import itertools
+    with mock.patch("audial.functions.vox2vox.time.time", side_effect=itertools.count(0, 1000)), \
+            mock.patch(
+        "audial.functions.vox2vox.AudialProxy.upload_execution_file",
+        side_effect=[dict(TAKE, type="audio/wav"), dict(VOICE, type="audio/wav")],
+    ), mock.patch(
+        "audial.functions.vox2vox.AudialProxy.run_vox2vox",
+        return_value={"exeId": "exe-789", "state": "cancelled"},
+    ), mock.patch("audial.functions.vox2vox.AudialProxy.get_execution") as poll, \
+            mock.patch("audial.functions.vox2vox.time.sleep", return_value=None):
+        with pytest.raises(AudialAPIError, match="^vox2vox was cancelled$"):
+            vox2vox(take, voice, consent=True, results_folder=str(tmp_path))
+
+    poll.assert_not_called()
+
+
 def test_times_out(take, voice, tmp_path):
     import itertools
     # Every clock reading is 1000 s after the last, so the first check is past max_wait.
@@ -479,6 +510,8 @@ def test_cli_prints_the_files_and_the_warnings(take, voice, capsys):
     assert "With music: out/exe-789_vox2vox/mix.wav" in out
     assert "Pitch shift applied: -12 semitones" in out
     assert "The voice recording is longer than 15 s" in out
+    assert "Vocal to Vocal results:" in out
+    assert "Vox2Vox" not in out
 
 
 def test_cli_without_consent_says_how_to_give_it(take, voice, capsys):
@@ -503,6 +536,23 @@ def test_cli_refuses_a_pitch_that_is_not_auto_or_a_number(take, voice, pitch, ca
     assert excinfo.value.code == 2          # argparse's usage error
     run.assert_not_called()
     assert 'pitch must be "auto" or a whole number of semitones' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("slot, label", [("recording", "The recording"), ("voice", "--voice")])
+def test_cli_names_the_argument_of_a_midi_file(take, voice, tmp_path, slot, label, capsys):
+    """The CLI's error names what was typed (--voice), not the Python parameter (reference_file)."""
+    midi = tmp_path / f"{slot}.mid"
+    midi.write_bytes(b"MThd\x00\x00\x00\x06")
+    recording, ref = (str(midi), voice) if slot == "recording" else (take, str(midi))
+    with mock.patch("audial.cli.commands.vox2vox") as run:
+        with pytest.raises(SystemExit) as excinfo:
+            _cli(["vox2vox", recording, "--voice", ref, "--consent"])
+
+    assert excinfo.value.code == 1
+    run.assert_not_called()
+    err = capsys.readouterr().err
+    assert err.strip() == f"Error: {label} must be audio (wav, mp3, flac…); {slot}.mid is a MIDI file"
+    assert "source_file" not in err and "reference_file" not in err
 
 
 def test_cli_voice_is_required(take):

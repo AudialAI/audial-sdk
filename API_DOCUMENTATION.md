@@ -1176,7 +1176,8 @@ sentence shown on every Audial surface:
 
 > This is my voice, or I have permission from the person whose voice it is.
 
-A run uses one credit (separation included) and counts toward the free runs.
+Each run uses one credit (separation included) and counts toward the free runs. A call refused
+before the job starts (see [Refusals](#refusals) below) uses none.
 
 #### Function Signature
 
@@ -1243,7 +1244,7 @@ A dictionary containing:
 |--------|------|
 | `AudialValidationError` | Before anything is uploaded: `consent` is not `True` (`Vocal to Vocal needs consent: set consent=True to confirm "This is my voice, or I have permission from the person whose voice it is."`), an unknown `mode` or `quality`, a `pitch` or `seed` out of range, `separate` not a bool, a missing file, or a MIDI file in either slot |
 | `AudialAPIError`, `code` `"AUDIO_INVALID"` | The API measured a file before running it: the recording is under 1 s or over 5 min, the voice is under 3 s, either is silent, or it can't be read. Nothing runs |
-| `AudialAPIError` | The run failed (its message is a plain sentence) or timed out |
+| `AudialAPIError` | The run failed (its message is a plain sentence), was cancelled (`vox2vox was cancelled`), or timed out |
 
 #### Example
 
@@ -1839,6 +1840,12 @@ Saves `vox.wav` and `mix.wav` (the converted vocal over the original music) to
 
 ```
 Error: Vocal to Vocal needs consent: pass --consent to confirm "This is my voice, or I have permission from the person whose voice it is."
+```
+
+A MIDI file is refused before anything is uploaded, naming the argument it was given as:
+
+```
+Error: --voice must be audio (wav, mp3, flac…); voice.mid is a MIDI file
 ```
 
 ### Service Status Command

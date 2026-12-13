@@ -6,10 +6,11 @@ another voice.
 import os
 import time
 import uuid
-from typing import Any, Callable, Dict, Optional, Union
+from typing import Any, Callable, Dict, Optional, Tuple, Union
 
 from audial.api.proxy import AudialProxy
 from audial.api.constants import (
+    EXECUTION_STATE_CANCELLED,
     EXECUTION_STATE_COMPLETED,
     EXECUTION_STATE_FAILED,
     FILETYPE_ORIGINAL,
@@ -50,9 +51,15 @@ def check_vox2vox_input(
     quality: Any,
     seed: Any,
     separate: Any,
+    *,
+    file_labels: Tuple[str, str] = ("source_file", "reference_file"),
 ) -> None:
     """
     The API's checks on a vox2vox request, run before anything is uploaded.
+
+    Args:
+        file_labels: How an error names the recording and the voice. The
+            CLI passes what its user typed ("--voice", not "reference_file").
 
     Raises:
         AudialValidationError: With the API's wording, the field named as
@@ -78,7 +85,7 @@ def check_vox2vox_input(
     if not isinstance(separate, bool):
         raise AudialValidationError("separate must be True or False")
 
-    for field, path in (("source_file", source_file), ("reference_file", reference_file)):
+    for field, path in zip(file_labels, (source_file, reference_file)):
         if not isinstance(path, str) or not os.path.isfile(path):
             raise AudialValidationError(f"File not found: {path}")
         if is_midi_file(path):
@@ -167,7 +174,7 @@ def vox2vox(
             has no plan (HTTP 402).
         AudialAPIError: If the API refuses the run (`code` "AUDIO_INVALID"
             for a recording that is too short, too long, silent or
-            unreadable), the run fails, or it times out.
+            unreadable), the run fails or is cancelled, or it times out.
     """
     check_vox2vox_input(source_file, reference_file, consent, mode, pitch, quality, seed, separate)
 
@@ -213,7 +220,8 @@ def vox2vox(
     print("Waiting for vox2vox to complete...")
     start_time = time.time()
     consecutive_errors = 0
-    exe_data = response if response.get("state") in (EXECUTION_STATE_COMPLETED, EXECUTION_STATE_FAILED) else None
+    end_states = (EXECUTION_STATE_COMPLETED, EXECUTION_STATE_FAILED, EXECUTION_STATE_CANCELLED)
+    exe_data = response if response.get("state") in end_states else None
     warmup_module.notify(on_progress, response)
 
     while exe_data is None:
@@ -238,8 +246,8 @@ def vox2vox(
         if state == EXECUTION_STATE_COMPLETED:
             print("vox2vox completed!")
             exe_data = candidate
-        elif state == EXECUTION_STATE_FAILED:
-            raise AudialAPIError(f"vox2vox failed: {candidate.get('error', 'Unknown error')}")
+        elif state in (EXECUTION_STATE_FAILED, EXECUTION_STATE_CANCELLED):
+            exe_data = candidate
         else:
             stems = candidate.get("stems")
             if isinstance(stems, dict) and stems.get("state") == "running":
@@ -249,6 +257,8 @@ def vox2vox(
 
     if exe_data.get("state") == EXECUTION_STATE_FAILED:
         raise AudialAPIError(f"vox2vox failed: {exe_data.get('error', 'Unknown error')}")
+    if exe_data.get("state") == EXECUTION_STATE_CANCELLED:
+        raise AudialAPIError("vox2vox was cancelled")
 
     # Step 4: Download vox.wav, and mix.wav when the vocal was separated.
     output_folder = os.path.join(results_dir, f"{exe_id}_vox2vox")
