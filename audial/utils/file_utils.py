@@ -143,3 +143,32 @@ def get_mime_type(file_path: str) -> str:
         # Default to binary data if MIME type can't be determined
         mime_type = 'application/octet-stream'
     return mime_type
+
+# The names the API refuses in an audio slot (400 INVALID_INPUT), and the
+# header every Standard MIDI File starts with (what the workers check).
+MIDI_EXTENSIONS = (".mid", ".midi")
+MIDI_HEADER = b"MThd"
+
+
+def is_midi_file(file_path: str) -> bool:
+    """
+    Whether a local file is a MIDI file: by its name, as the API checks, or
+    by its first four bytes, as the workers check (a .mid renamed .wav).
+
+    Browsers and file pickers call a .mid "audio/midi", so one reaches audio
+    slots easily; the API refuses it, and checking here saves the upload.
+
+    Args:
+        file_path (str): The path to the file.
+
+    Returns:
+        bool: True for a MIDI file. False for anything else, including a
+            file that cannot be read (the caller reports a missing file).
+    """
+    if get_file_extension(file_path) in MIDI_EXTENSIONS:
+        return True
+    try:
+        with open(file_path, "rb") as f:
+            return f.read(len(MIDI_HEADER)) == MIDI_HEADER
+    except OSError:
+        return False

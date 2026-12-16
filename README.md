@@ -4,7 +4,7 @@
 
 [audialmusic.ai](https://audialmusic.ai?utm_source=github&utm_medium=readme&utm_campaign=sdk) · [API reference](https://audialmusic.ai/resources/api-reference?utm_source=github&utm_medium=readme&utm_campaign=sdk)
 
-Python SDK for the Audial API: split stems, get a song's BPM, key and sections, lyrics with word timestamps, audio to MIDI, mastering, sample packs, Serum 2 or Vital presets from a sample, and mashups of two songs.
+Python SDK for the Audial API: split stems, get a song's BPM, key and sections, lyrics with word timestamps, audio to MIDI, mastering, sample packs, Serum 2 or Vital presets from a sample, mashups of two songs, and your own recording sung or spoken in another voice.
 
 ## Common tasks
 
@@ -20,6 +20,7 @@ Python SDK for the Audial API: split stems, get a song's BPM, key and sections, 
 | Turn a song or loop into a sample pack | `audial.generate_samples("song.mp3")`, or `generate_samples(analysis_id=…)` after `segment` |
 | Make a Serum 2 or Vital preset from a one-shot sample | `audial.sound2serum("hit.wav")` / `audial.sound2vital("hit.wav")` |
 | Make a mashup: one song's beat under another song's vocal, beatmatched and in key, with an Ableton Live project | `audial.mashup("beat.mp3", "vocal.mp3", ableton_project=True)` |
+| Sing or say your recording again in another voice you supply (Vocal to Vocal) | `audial.vox2vox("take.wav", "voice.wav", consent=True)` |
 
 Every account gets 2 free runs on any function. After that a plan is needed: $10 a month or $100 a year for 100 credits a month ([plans](https://www.audialmusic.ai/product/pricing?utm_source=github&utm_medium=readme&utm_campaign=sdk)).
 
@@ -36,6 +37,7 @@ The Audial SDK provides a user-friendly interface to Audial's powerful audio pro
 - **Sound-to-Vital Resynthesis**: Turn one isolated sound (not a loop) into a Vital synth preset
 - **Sound-to-Serum 2 Resynthesis**: Turn one isolated sound (not a loop) into a Serum 2 preset
 - **Text-to-Vocal Synthesis**: Sing lyrics in the timbre of a reference voice clip
+- **Vocal to Vocal**: Your recording, sung or spoken again in another voice you supply: the same words, timing and melody
 
 Every account gets 2 free runs on any function. Once they are used, a function needs a plan; without one the API answers HTTP 402 `SUBSCRIPTION_REQUIRED` and the SDK raises `SubscriptionRequiredError`. Files are always given as local paths — the SDK uploads them for you.
 
@@ -639,6 +641,36 @@ audial.text2vox_tokens("amazing|-|-|grace")  # the tokens that will be sent
 
 See [Per-note lyrics](API_DOCUMENTATION.md#per-note-lyrics) for the full reference.
 
+### Vocal to Vocal (voice to voice)
+
+The same performance in another voice: the words, timing, phrasing and melody of your
+recording stay, and only the voice changes. The voice is always one you supply, and every run
+needs `consent=True`, which confirms: "This is my voice, or I have permission from the person
+whose voice it is."
+
+```python
+result = audial.vox2vox("my_take.wav", "voice.wav", consent=True)
+print(result["vocal"])                # audial_results/<exeId>_vox2vox/vox.wav
+print(result["pitch_shift_applied"])  # semitones: 0, 12 or -12 when singing with pitch="auto"
+print(result["warnings"])             # plain sentences, e.g. a long voice was cut to 15 s
+```
+
+- The recording: sung or spoken, 1 s to 5 min. A dry vocal works best.
+- The voice: at least 3 s. Of a longer one the clearest 15 s are used.
+- `mode`: `"singing"` (default) or `"speech"`.
+- `pitch`: `"auto"` (default) moves a sung recording by whole octaves only, so it stays in key
+  with its music; a whole number from -24 to 24 shifts by that many semitones and changes the
+  key.
+- `quality`: `"fast"`, `"standard"` (default) or `"high"`. `seed` gives a new take.
+- `separate=True` for a recording with music in it: the vocal is separated first, and
+  `result["mix"]` is the converted vocal over the original music (`mix.wav`).
+
+Missing consent, a MIDI file in either slot, or an option out of range raises
+`AudialValidationError` before anything is uploaded. A recording that is too short, too long
+or silent is refused by the API before it runs: `AudialAPIError` with `code ==
+"AUDIO_INVALID"`. Each run uses one credit (separation included); a call refused before the
+job starts uses none.
+
 ### Cold Starts
 
 Audial's GPU workers scale to zero, so the first job after an idle period waits a few
@@ -716,6 +748,12 @@ audial mashup-export <mashup id>
 audial text2vox voice_clip.wav "la la la la" --midi melody.mid
 audial text2vox voice_clip.wav "amazing|-|-|grace|-|how|sweet|the|sound" \
   --midi melody.mid --lyrics-mode per_note
+
+# Vocal to Vocal: your recording in another voice (--consent confirms the voice is yours,
+# or used with permission)
+audial vox2vox my_take.wav --voice voice.wav --consent
+audial vox2vox my_song.wav --voice voice.wav --consent --separate --quality high
+audial vox2vox my_line.wav --voice voice.wav --consent --speech --seed 7
 
 # Which services have a worker awake right now
 audial status

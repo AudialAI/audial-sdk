@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.2.0
+
+Vocal to Vocal: your recording, sung or spoken again in another voice you supply. The words, timing,
+phrasing and melody stay; only the voice changes.
+
+- `audial.vox2vox(source_file, reference_file, *, consent, mode="singing", pitch="auto",
+  quality="standard", seed=None, separate=False, ...)`. The recording (1 s to 5 min) is uploaded
+  as filetype `original` and the voice (at least 3 s; the clearest 15 s of a longer one are
+  used) as `reference`. Results are saved to `<results_folder>/<exeId>_vox2vox/`: `vox.wav`,
+  plus `mix.wav` (the converted vocal over the original music) with `separate=True`.
+- The result has `execution` and `files` like every function, plus `vocal` and `mix` (local
+  paths), `metadata` (`generation_metadata`), `pitch_shift_applied` and `warnings`.
+- `consent=True` is required: it confirms "This is my voice, or I have permission from the
+  person whose voice it is." Without it, an unknown `mode` or `quality`, a `pitch` other than
+  `"auto"` or -24 to 24, a `seed` outside 0 to 2147483647, a non-bool `separate`, a missing
+  file or a MIDI file in either slot raises `AudialValidationError` before anything is
+  uploaded. A file the API finds too short, too long, silent or unreadable raises
+  `AudialAPIError` with `code == "AUDIO_INVALID"`. A run cancelled while it waits raises
+  `AudialAPIError` ("vox2vox was cancelled") at once instead of polling until `max_wait`.
+- Each run uses one credit (separation included); a call refused before the job starts uses none.
+- CLI: `audial vox2vox RECORDING --voice REF --consent [--speech] [--pitch auto|N]
+  [--quality fast|standard|high] [--seed N] [--separate]`. Bad input is refused before the
+  cold-start check, so it makes no API call, and its error names the argument as typed
+  (`--voice`, not `reference_file`).
+- `audial.status("vox2vox")` and `on_progress` report its machine's warm-up like text2vox's.
+- Fixed: the text2vox example with melody audio used `lyrics_mode="per_note"`, which the API
+  and the SDK refuse (per-note lyrics need a MIDI melody). It now sends plain lyrics.
+
 ## 2.1.0
 
 Mashups.

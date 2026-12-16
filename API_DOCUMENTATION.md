@@ -24,6 +24,7 @@ This document provides comprehensive documentation for the Audial SDK, including
   - [Mashups (mashup, mashup_export)](#mashups-mashup-mashup_export)
   - [Text-to-Vocal Synthesis (text2vox)](#text-to-vocal-synthesis-text2vox)
     - [Per-note lyrics](#per-note-lyrics)
+  - [Vocal to Vocal (vox2vox)](#vox2vox-vox2vox)
   - [Cold Starts and Service Status](#cold-starts-and-service-status)
   - [Error Handling](#error-handling)
 - [Command Line Interface](#command-line-interface)
@@ -40,6 +41,7 @@ This document provides comprehensive documentation for the Audial SDK, including
   - [sound2serum Commands](#sound2serum-commands)
   - [mashup Commands](#mashup-commands)
   - [text2vox Commands](#text2vox-commands)
+  - [vox2vox Commands](#vox2vox-commands)
   - [Service Status Command](#service-status-command)
 - [Result Data Structure](#result-data-structure)
 
@@ -1179,12 +1181,12 @@ result = audial.text2vox(
     midi_file="path/to/melody.mid",
 )
 
-# Driven by melody audio instead
+# Driven by melody audio instead: plain lyrics, lyrics_mode "auto"
+# (per_note needs midi_file and is refused with melody audio)
 result = audial.text2vox(
     reference_file="path/to/voice_clip.wav",
     lyrics="la la la la",
     melody_audio_file="path/to/melody.wav",
-    lyrics_mode="per_note",
 )
 
 for name, path in result["files"]["files"].items():
@@ -1263,6 +1265,101 @@ tokens[1]                                 # Token(text='', hold=True)
 `auto` and `1to1` are unchanged, and every per-note string that worked before renders
 identically.
 
+### Vocal to Vocal (vox2vox)
+
+The same performance in another voice. The words, timing, phrasing and melody of your
+recording stay; only the voice changes. Unlike text2vox, nothing is re-sung from lyrics: the
+recording itself is converted, so speech stays speech.
+
+The voice is always one you supply. Every run needs `consent=True`, which confirms the
+sentence shown on every Audial surface:
+
+> This is my voice, or I have permission from the person whose voice it is.
+
+Each run uses one credit (separation included) and counts toward the free runs. A call refused
+before the job starts (see [Refusals](#refusals) below) uses none.
+
+#### Function Signature
+
+```python
+audial.vox2vox(
+    source_file: str,
+    reference_file: str,
+    *,
+    consent: bool = False,
+    mode: str = "singing",
+    pitch: Union[str, int] = "auto",
+    quality: str = "standard",
+    seed: Optional[int] = None,
+    separate: bool = False,
+    results_folder: Optional[str] = None,
+    api_key: Optional[str] = None,
+    max_wait: float = 900,
+    poll_interval: float = 5,
+    on_progress: Optional[Callable[[Dict[str, Any]], Any]] = None
+) -> Dict[str, Any]
+```
+
+#### Parameters
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `source_file` | str | Yes | - | Your recording, sung or spoken: 1 s to 5 min. A dry vocal works best |
+| `reference_file` | str | Yes | - | A recording of the voice to use: at least 3 s. Of a longer one the clearest 15 s are used, and `warnings` says so |
+| `consent` | bool | Yes | `False` | Must be `True`: confirms the voice is yours, or used with permission. Anything else is refused before upload |
+| `mode` | str | No | `"singing"` | `"singing"` or `"speech"` |
+| `pitch` | str or int | No | `"auto"` | `"auto"`: in singing, a whole-octave move only (0 or ±12) so the vocal sits in the voice's range and stays in key with its music; in speech, the voice's own pitch. A whole number from -24 to 24 shifts by that many semitones and changes the key |
+| `quality` | str | No | `"standard"` | `"fast"`, `"standard"` or `"high"`. Higher is slower |
+| `seed` | int | No | `None` | 0 to 2147483647. The same seed gives the same take; change it for a new take |
+| `separate` | bool | No | `False` | The recording has music in it: the vocal is separated first, converted, and put back over the music as `mix.wav`. If the vocal can't be separated the run fails with "We couldn't separate the vocal from this recording." |
+| `results_folder` | str | No | `None` | Folder to save results (uses default if `None`) |
+| `api_key` | str | No | `None` | API key to use (uses default if `None`) |
+| `max_wait` | float | No | `900` | Maximum seconds to wait for completion |
+| `poll_interval` | float | No | `5` | Seconds between execution status polls |
+| `on_progress` | callable | No | `None` | Called with the execution record after every poll. While the vocal is being separated it carries `stems: {"state": "running", "exeId"}`; see also [Cold Starts and Service Status](#cold-starts-and-service-status) |
+
+The recording is uploaded as filetype `original` and the voice as filetype `reference`.
+
+#### Returns
+
+A dictionary containing:
+- `execution`: API response data (`type` `"vox2vox"`; `params` holds `reference`, `mode`,
+  `pitch`, `quality`, `seed`, `separate` and `consentAt`)
+- `files`: Information about downloaded files, saved in `<results_folder>/<exeId>_vox2vox/`
+  - `folder`: Path to the results folder
+  - `files`: Dictionary mapping filenames to local file paths
+- `vocal`: Path to `vox.wav`, the converted vocal: 44.1 kHz, the same length and start as the
+  vocal it came from
+- `mix`: Path to `mix.wav`, the converted vocal over the original music; `None` unless
+  `separate=True`
+- `metadata`: `generation_metadata`: `duration_s`, `sample_rate`, `pitch_shift_applied`,
+  `engine_version` (an opaque label such as `vox-1`), `separated` and `warnings`
+- `pitch_shift_applied`: semitones the recording was moved by (0 or ±12 for `"auto"` in
+  singing; it can be fractional in speech)
+- `warnings`: plain sentences; `[]` when there are none
+
+#### Refusals
+
+| Raised | When |
+|--------|------|
+| `AudialValidationError` | Before anything is uploaded: `consent` is not `True` (`Vocal to Vocal needs consent: set consent=True to confirm "This is my voice, or I have permission from the person whose voice it is."`), an unknown `mode` or `quality`, a `pitch` or `seed` out of range, `separate` not a bool, a missing file, or a MIDI file in either slot |
+| `AudialAPIError`, `code` `"AUDIO_INVALID"` | The API measured a file before running it: the recording is under 1 s or over 5 min, the voice is under 3 s, either is silent, or it can't be read. Nothing runs |
+| `AudialAPIError` | The run failed (its message is a plain sentence), was cancelled (`vox2vox was cancelled`), or timed out |
+
+#### Example
+
+```python
+import audial
+
+result = audial.vox2vox("path/to/my_take.wav", "path/to/voice.wav", consent=True)
+print(result["vocal"], result["pitch_shift_applied"], result["warnings"])
+
+# A song with music in it: also get the converted vocal over the music
+result = audial.vox2vox("path/to/my_song.wav", "path/to/voice.wav", consent=True,
+                        separate=True, quality="high")
+print(result["mix"])
+```
+
 ### Cold Starts and Service Status
 
 Audial's GPU workers scale to zero. The first request after an idle period has to start a
@@ -1282,7 +1379,7 @@ The API decides warm vs cold before it dispatches and writes the phase onto the 
 }
 ```
 
-Every function that polls -- `text2vox`, `sound2vital`, `sound2serum`, `generate_music`,
+Every function that polls -- `text2vox`, `vox2vox`, `sound2vital`, `sound2serum`, `generate_music`,
 `stem_split`, `master`, `generate_midi`, `analyze`, `segment`, the add-ons `audio_features`,
 `tags` and `lyrics`, and `generate_samples` -- takes an optional `on_progress` callback that receives each status as
 it arrives. `audial.warmup` turns one into the sentence the CLI, the website and the MCP
@@ -1817,6 +1914,49 @@ audial text2vox path/to/voice_clip.wav "la la la la" --midi path/to/melody.mid -
 
 ```bash
 audial text2vox path/to/voice_clip.wav "la la la la" --midi path/to/melody.mid --api-key your_custom_api_key
+```
+
+### vox2vox Commands
+
+Your recording in another voice. `--consent` is required: it confirms "This is my voice, or I
+have permission from the person whose voice it is."
+
+```bash
+audial vox2vox RECORDING --voice REF --consent [--speech] [--pitch auto|N] \
+  [--quality fast|standard|high] [--seed N] [--separate]
+```
+
+#### A Sung Recording
+
+```bash
+audial vox2vox path/to/my_take.wav --voice path/to/voice.wav --consent
+```
+
+#### Speech, a Key Change, or a New Take
+
+```bash
+audial vox2vox path/to/my_line.wav --voice path/to/voice.wav --consent --speech
+audial vox2vox path/to/my_take.wav --voice path/to/voice.wav --consent --pitch -5
+audial vox2vox path/to/my_take.wav --voice path/to/voice.wav --consent --seed 7
+```
+
+#### A Recording With Music
+
+```bash
+audial vox2vox path/to/my_song.wav --voice path/to/voice.wav --consent --separate
+```
+
+Saves `vox.wav` and `mix.wav` (the converted vocal over the original music) to
+`<results folder>/<exeId>_vox2vox/`. Without `--consent`:
+
+```
+Error: Vocal to Vocal needs consent: pass --consent to confirm "This is my voice, or I have permission from the person whose voice it is."
+```
+
+A MIDI file is refused before anything is uploaded, naming the argument it was given as:
+
+```
+Error: --voice must be audio (wav, mp3, flac…); voice.mid is a MIDI file
 ```
 
 ### Service Status Command
