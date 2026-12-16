@@ -21,6 +21,7 @@ This document provides comprehensive documentation for the Audial SDK, including
   - [MIDI Generation](#midi-generation)
   - [Sound-to-Vital Resynthesis (sound2vital)](#sound-to-vital-resynthesis-sound2vital)
   - [Sound-to-Serum 2 Resynthesis (sound2serum)](#sound-to-serum-2-resynthesis-sound2serum)
+  - [Mashups (mashup, mashup_export)](#mashups-mashup-mashup_export)
   - [Text-to-Vocal Synthesis (text2vox)](#text-to-vocal-synthesis-text2vox)
     - [Per-note lyrics](#per-note-lyrics)
   - [Vocal to Vocal (vox2vox)](#vox2vox-vox2vox)
@@ -38,6 +39,7 @@ This document provides comprehensive documentation for the Audial SDK, including
   - [MIDI Generation Commands](#midi-generation-commands)
   - [sound2vital Commands](#sound2vital-commands)
   - [sound2serum Commands](#sound2serum-commands)
+  - [mashup Commands](#mashup-commands)
   - [text2vox Commands](#text2vox-commands)
   - [vox2vox Commands](#vox2vox-commands)
   - [Service Status Command](#service-status-command)
@@ -995,6 +997,104 @@ print(f"Preset: {result['preset']}")
 print(f"Similarity score: {result['scores']['huang_similarity']}")
 ```
 
+### Mashups (mashup, mashup_export)
+
+Mix two whole songs into one: song A gives the beat (its instrumental), song B gives the vocal,
+beatmatched and in key. Only use songs you have the rights to. Each song must be longer than 30
+seconds and at most 10 minutes. A mashup costs 4 credits, from the monthly credits and then
+top-ups; a failed one gives them back, a cancelled one does not. On a free account a mashup uses
+all the free runs; it can start while at least one is left. It usually takes a few minutes (each
+song is analysed and split first); the first job after an idle period also waits for workers to
+start.
+
+#### Function Signatures
+
+```python
+def mashup(
+    song_a: str,
+    song_b: str,
+    format: str = "mp3",
+    ableton_project: bool = False,
+    results_folder: Optional[str] = None,
+    api_key: Optional[str] = None,
+    max_wait: float = 2100,
+    poll_interval: float = 5,
+    on_progress: Optional[Callable[[dict], Any]] = None,
+) -> dict
+
+def mashup_export(
+    mashup_id: str,
+    results_folder: Optional[str] = None,
+    api_key: Optional[str] = None,
+    max_wait: float = 600,
+    poll_interval: float = 5,
+) -> dict
+```
+
+#### Parameters
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `song_a` | str | Yes | - | The song that gives the beat: a local audio file, or the `analysis_id` of a song analysed with `segment()` (reused: nothing is uploaded or analysed again) |
+| `song_b` | str | Yes | - | The song that gives the vocal, in the same form |
+| `format` | str | No | `"mp3"` | `"mp3"` or `"wav"` |
+| `ableton_project` | bool | No | `False` | Also make an Ableton Live project of the mashup (free; see `mashup_export`) |
+| `max_wait` | float | No | `2100` | Maximum seconds to wait (the API gives up on a mashup after 32 minutes) |
+| `on_progress` | callable | No | `None` | Called with the execution record after every poll |
+
+`mashup_export(mashup_id)` makes a zipped Ableton Live project (Live 11 or later) of a finished
+mashup: song A and song B on their own tracks, warped to song A's bars, with song A's sections
+as locators. It is free and never uses a credit; at most 10 an hour per mashup.
+
+#### Returns
+
+`mashup()` returns a dictionary containing:
+- `mashup_id`: the mashup's execution id (for `mashup_export`)
+- `execution`: the mashup's execution record (`mashupRun` holds the plan and the render)
+- `files`: `{folder, files}`, the downloaded files by name
+- `mashup`: local path of the mashup
+- `vocal`: local path of song B's vocal as placed in the mashup
+- `tempo`: `{bpm, song_a_bpm, song_b_bpm}` -- the mashup plays at song A's tempo
+- `key`: `{song_a, song_b, match, song_b_semitones}`
+- `duration_s`: the mashup's length in seconds
+- `warnings`: plain notes on the result, e.g. "Song B's tempo is changed by 22%, so it may
+  sound processed."
+- `ableton_project`: local path of the zipped Live project, when asked for
+- `ableton_project_error`: why the project could not be made, when asked for and it failed
+  (the mashup itself is still returned)
+
+`mashup_export()` returns `{mashup_id, ableton_project, files, warnings}`.
+
+#### Errors
+
+`AudialAPIError.code` says why a mashup was refused or failed:
+
+| Code | Meaning |
+|------|---------|
+| `SONG_TOO_SHORT` / `SONG_TOO_LONG` | A song is 30 s or shorter, or longer than 10 minutes |
+| `NO_BEAT` | Song A has no steady beat to build on |
+| `NO_GRID` | A song's bars could not be found |
+| `NO_VOCALS` | Song B has no vocal to use |
+| `PREPARE_FAILED` / `MASHUP_FAILED` | Analysing or splitting a song, or making the mashup, failed |
+| `MASHUP_NOT_AVAILABLE` / `ALS_NOT_AVAILABLE` | Mashups or Ableton projects are not open to the account |
+| `MASHUP_NOT_READY` | (export) The mashup is still being made, failed, or was cancelled |
+| `EXPORT_LIMIT` | (export) More than 10 projects in an hour for one mashup |
+
+No free runs or credits left raises `SubscriptionRequiredError` or `AudialLimitReached`.
+
+#### Example
+
+```python
+import audial
+
+result = audial.mashup("path/to/beat.mp3", "path/to/vocal.mp3", ableton_project=True)
+print(f"Mashup: {result['mashup']}")
+print(f"Tempo: {result['tempo']['bpm']} BPM, key match: {result['key']['match']}")
+for note in result["warnings"]:
+    print(f"Note: {note}")
+print(f"Ableton project: {result.get('ableton_project')}")
+```
+
 ### Text-to-Vocal Synthesis (text2vox)
 
 Synthesize a sung vocal in the timbre of a short reference voice clip, following a melody
@@ -1754,6 +1854,17 @@ audial sound2serum path/to/clip.wav --results-folder path/to/custom/folder
 
 ```bash
 audial sound2serum path/to/clip.wav --api-key your_custom_api_key
+```
+
+### mashup Commands
+
+Mix two songs into one: song A's beat under song B's vocal (4 credits). Only use songs you have
+the rights to.
+
+```bash
+audial mashup path/to/beat.mp3 path/to/vocal.mp3
+audial mashup path/to/beat.mp3 path/to/vocal.mp3 --format wav --ableton
+audial mashup-export <mashup id>   # an Ableton Live project of a finished mashup (free)
 ```
 
 ### text2vox Commands

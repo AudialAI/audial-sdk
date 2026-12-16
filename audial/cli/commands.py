@@ -23,6 +23,7 @@ from audial.functions.sound2vital import sound2vital
 from audial.functions.sound2serum import sound2serum
 from audial.functions.text2vox import text2vox
 from audial.functions.vox2vox import vox2vox, check_vox2vox_input
+from audial.functions.mashup import mashup, mashup_export
 from audial import pipelines
 from audial import warmup
 from audial.status import status as functions_status
@@ -252,6 +253,31 @@ def setup_generate_music_parser(subparsers):
     parser.add_argument('--results-folder', help='Folder to save results (uses default if not specified)')
     parser.add_argument('--api-key', help='API key to use (uses default if not specified)')
     parser.set_defaults(func=generate_music_command)
+
+
+def setup_mashup_parser(subparsers):
+    """Setup the parsers for the mashup and mashup-export commands."""
+    parser = subparsers.add_parser(
+        'mashup',
+        help="Mix two songs into one: song A's beat under song B's vocal, beatmatched and in key (4 credits)"
+    )
+    parser.add_argument('song_a', help='The song that gives the beat: an audio file, or an analysis id from segment')
+    parser.add_argument('song_b', help='The song that gives the vocal: an audio file, or an analysis id from segment')
+    parser.add_argument('--format', choices=['mp3', 'wav'], default='mp3', help='Format of the mashup')
+    parser.add_argument('--ableton', action='store_true',
+                        help='Also make an Ableton Live project (Live 11 or later) of the mashup; free')
+    parser.add_argument('--results-folder', help='Folder to save results (uses default if not specified)')
+    parser.add_argument('--api-key', help='API key to use (uses default if not specified)')
+    parser.set_defaults(func=mashup_command)
+
+    export = subparsers.add_parser(
+        'mashup-export',
+        help='Make an Ableton Live project (Live 11 or later) of a finished mashup; free'
+    )
+    export.add_argument('mashup_id', help='The mashup id that `audial mashup` printed')
+    export.add_argument('--results-folder', help='Folder to save results (uses default if not specified)')
+    export.add_argument('--api-key', help='API key to use (uses default if not specified)')
+    export.set_defaults(func=mashup_export_command)
 
 
 def setup_sound2vital_parser(subparsers):
@@ -893,6 +919,57 @@ def generate_music_command(args) -> Dict[str, Any]:
         sys.exit(1)
 
 
+def mashup_command(args) -> Dict[str, Any]:
+    """Handle the mashup command."""
+    try:
+        result = mashup(
+            args.song_a,
+            args.song_b,
+            format=args.format,
+            ableton_project=args.ableton,
+            results_folder=args.results_folder,
+            api_key=args.api_key,
+            on_progress=warmup_reporter("stem_split", args),
+        )
+
+        print("\nMashup Results:")
+        print(f"Mashup ID: {result['mashup_id']}")
+        print(f"Mashup: {result.get('mashup')}")
+        if result.get("vocal"):
+            print(f"Vocal: {result['vocal']}")
+        tempo, key = result.get("tempo") or {}, result.get("key") or {}
+        if tempo:
+            print(f"Tempo: {tempo.get('bpm')} BPM (song A {tempo.get('song_a_bpm')}, song B {tempo.get('song_b_bpm')})")
+        if key:
+            print(f"Key: song A {key.get('song_a')}, song B {key.get('song_b')}")
+        for warning in result.get("warnings") or []:
+            print(f"Note: {warning}")
+        if result.get("ableton_project"):
+            print(f"Ableton project: {result['ableton_project']}")
+        if result.get("ableton_project_error"):
+            print(f"Ableton project not made: {result['ableton_project_error']}")
+        print(f"\nResults saved to: {result['files']['folder']}")
+        return result
+
+    except AudialError as e:
+        print(f"Error: {str(e)}", file=sys.stderr)
+        sys.exit(1)
+
+
+def mashup_export_command(args) -> Dict[str, Any]:
+    """Handle the mashup-export command."""
+    try:
+        result = mashup_export(args.mashup_id, results_folder=args.results_folder, api_key=args.api_key)
+        print(f"\nAbleton project: {result['ableton_project']}")
+        for warning in result.get("warnings") or []:
+            print(f"Note: {warning}")
+        return result
+
+    except AudialError as e:
+        print(f"Error: {str(e)}", file=sys.stderr)
+        sys.exit(1)
+
+
 def sound2vital_command(args) -> Dict[str, Any]:
     """Handle the sound2vital command."""
     try:
@@ -1166,6 +1243,7 @@ def cli():
     setup_generate_midi_parser(subparsers)
     setup_generate_samples_parser(subparsers)
     setup_generate_music_parser(subparsers)
+    setup_mashup_parser(subparsers)
     setup_sound2vital_parser(subparsers)
     setup_sound2serum_parser(subparsers)
     setup_text2vox_parser(subparsers)

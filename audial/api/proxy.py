@@ -21,6 +21,7 @@ from audial.api.constants import (
     FUNCTION_SOUND2VITAL,
     FUNCTION_SOUND2SERUM,
     FUNCTION_VOX2VOX,
+    FUNCTION_MASHUP,
     MAX_RETRIES,
     REQUEST_TIMEOUT,
     STATUS_FUNCTIONS,
@@ -136,6 +137,31 @@ def _pipeline_response(response: "requests.Response", context: str) -> Dict[str,
         return response.json()
     except ValueError:
         raise AudialAPIError(f"{context}: the API returned a non-JSON response")
+
+
+def _mashup_response(response: "requests.Response", context: str) -> Dict[str, Any]:
+    """
+    The body of a mashup call (POST /functions/mashup and its export), or raise.
+
+    Like `_pipeline_response`, except that a 403 carrying a code (the API's
+    MASHUP_NOT_AVAILABLE or ALS_NOT_AVAILABLE) is an AudialAPIError with that
+    code, not an authentication failure: the key is fine, the feature is not
+    open to the account.
+    """
+    if response.status_code == 403:
+        try:
+            body = response.json()
+        except ValueError:
+            body = None
+        if isinstance(body, dict) and isinstance(body.get("code"), str):
+            detail = body.get("error") or body.get("message") or "Not available to this account"
+            raise AudialAPIError(
+                f"{context}: {detail} ({body['code']})",
+                status_code=403,
+                response=response,
+                code=body["code"],
+            )
+    return _pipeline_response(response, context)
 
 
 class AudialProxy:
@@ -1450,6 +1476,56 @@ class AudialProxy:
         except requests.exceptions.RequestException as e:
             raise AudialAPIError(f"vox2vox request error: {str(e)}")
         return _pipeline_response(response, "vox2vox")
+    def run_mashup(
+        self,
+        song_a: Dict[str, Any],
+        song_b: Dict[str, Any],
+        format: str = "mp3",
+    ) -> Dict[str, Any]:
+        """
+        Start a mashup: POST /functions/mashup. The API answers 202 with the
+        mashup's execution straight away; poll get_execution with its "exeId".
+
+        Args:
+            song_a: The song whose backing (instrumental) is used:
+                {"original": {"filename", "url"}} for an uploaded file, or
+                {"exeId": analysis_id} for a finished analysis.
+            song_b: The song whose vocals are used, in the same form.
+            format: "mp3" or "wav".
+
+        Returns:
+            Dict[str, Any]: The mashup execution.
+        """
+        user_id = get_user_id(self.api_key)
+        body = {"userId": user_id, "songA": song_a, "songB": song_b, "format": format}
+        url = f"{self.base_url}/functions/{FUNCTION_MASHUP}"
+        headers = get_auth_headers(self.api_key)
+        try:
+            response = self.session.post(url, headers=headers, json=body, timeout=REQUEST_TIMEOUT)
+        except requests.exceptions.RequestException as e:
+            raise AudialAPIError(f"mashup request error: {str(e)}")
+        answer = _mashup_response(response, "mashup was refused")
+        if isinstance(answer, dict) and isinstance(answer.get("execution"), dict):
+            return answer["execution"]
+        return answer
+
+    def export_mashup(self, exe_id: str, format: str = "als") -> Dict[str, Any]:
+        """
+        Ask for an export of a finished mashup: POST /functions/mashup/{exeId}/export.
+        Today the only format is "als", a zipped Ableton Live project. The API
+        answers 202 with {"exeId", "export"}; poll the mashup's
+        mashupRun.exports.als. Free: it never uses a credit.
+        """
+        user_id = get_user_id(self.api_key)
+        url = f"{self.base_url}/functions/{FUNCTION_MASHUP}/{exe_id}/export"
+        headers = get_auth_headers(self.api_key)
+        try:
+            response = self.session.post(
+                url, headers=headers, json={"userId": user_id, "format": format}, timeout=REQUEST_TIMEOUT
+            )
+        except requests.exceptions.RequestException as e:
+            raise AudialAPIError(f"mashup export request error: {str(e)}")
+        return _mashup_response(response, "The Ableton project was refused")
 
     def get_execution(self, exe_id: str) -> Dict[str, Any]:
         """

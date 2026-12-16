@@ -2,7 +2,7 @@
 Audial SDK: A Python package for interacting with the Audial audio processing API.
 """
 
-__version__ = "2.1.0"
+__version__ = "2.2.0"
 
 # Pipelines: multi-step jobs (audial.pipelines.run/get/cancel/list).
 # Imported before the functions below, which build on it.
@@ -34,6 +34,7 @@ from audial.functions.sound2vital import sound2vital
 from audial.functions.sound2serum import sound2serum
 from audial.functions.text2vox import text2vox
 from audial.functions.vox2vox import vox2vox
+from audial.functions.mashup import mashup, mashup_export
 
 # Import config module
 from audial.utils import config
@@ -72,6 +73,8 @@ __all__ = [
     "sound2serum",
     "text2vox",
     "vox2vox",
+    "mashup",
+    "mashup_export",
     "config",
     "login",
     "logout",

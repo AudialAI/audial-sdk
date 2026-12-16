@@ -24,10 +24,10 @@ DEV_REQUIRES = [
 
 setup(
     name="audial-sdk",
-    version="2.1.0",
+    version="2.2.0",
     author="Audial Team",
     author_email="support@audial.io",
-    description="Python SDK for Audial: AI stem splitting, mastering, MIDI generation, sample packs, song analysis (sections, tempo map, audio features, tags, timed lyrics), music generation, Vital and Serum 2 preset resynthesis, vocal synthesis, and voice to voice (Vocal to Vocal)",
+    description="Python SDK for Audial: AI stem splitting, mastering, MIDI generation, sample packs, song analysis (sections, tempo map, audio features, tags, timed lyrics), music generation, Vital and Serum 2 preset resynthesis, vocal synthesis, two-song mashups with an Ableton Live project, and voice to voice (Vocal to Vocal)",
     long_description=long_description,
     long_description_content_type="text/markdown",
     url="https://audialmusic.ai",
@@ -37,7 +37,7 @@ setup(
         "Repository": "https://github.com/AudialAI/audial-sdk",
         "Bug Tracker": "https://github.com/AudialAI/audial-sdk/issues",
     },
-    keywords=["audio", "music", "ai", "stem-separation", "stems", "acapella", "vocal-remover", "mastering", "midi", "audio-to-midi", "bpm", "key-detection", "song-structure", "music-structure", "segmentation", "lyrics", "word-timestamps", "audio-features", "danceability", "music-tagging", "sample-pack", "serum", "vital", "synth-preset", "voice-to-voice", "voice-conversion", "mcp"],
+    keywords=["audio", "music", "ai", "stem-separation", "stems", "acapella", "vocal-remover", "mastering", "midi", "audio-to-midi", "bpm", "key-detection", "song-structure", "music-structure", "segmentation", "lyrics", "word-timestamps", "audio-features", "danceability", "music-tagging", "sample-pack", "serum", "vital", "synth-preset", "mashup", "ableton", "voice-to-voice", "voice-conversion", "mcp"],
     packages=find_packages(),
     classifiers=[
         "Development Status :: 5 - Production/Stable",  # Add this
