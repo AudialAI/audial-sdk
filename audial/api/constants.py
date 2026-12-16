@@ -134,6 +134,21 @@ SOUND2SERUM_MAX_INPUT_DURATION = 20
 SOUND2SERUM_DEFAULT_MAX_WAIT = 480
 SOUND2SERUM_DEFAULT_POLL_INTERVAL = 5
 
+# mashup: two whole songs into one, Song A's backing under Song B's vocals,
+# beatmatched and in key (POST /functions/mashup). The finished files are on
+# exe_data["mashupRun"]["render"]["files"] ("mashup", "mashup_vocal").
+FUNCTION_MASHUP = "mashup"
+MASHUP_FORMATS = ("mp3", "wav")
+# Each song must be longer than this many seconds and at most MASHUP_MAX_SECONDS.
+MASHUP_MIN_SECONDS = 30
+MASHUP_MAX_SECONDS = 600
+# The API gives up on a mashup after 32 minutes; wait a little longer than that.
+MASHUP_DEFAULT_MAX_WAIT = 2100
+MASHUP_DEFAULT_POLL_INTERVAL = 5
+# An Ableton Live project of a finished mashup (POST /functions/mashup/{id}/export).
+MASHUP_EXPORT_FORMAT_ALS = "als"
+MASHUP_EXPORT_DEFAULT_MAX_WAIT = 600
+
 # text2vox
 FUNCTION_TEXT2VOX = "text2vox"
 EXECUTION_TYPE_TEXT2VOX = "generated"
