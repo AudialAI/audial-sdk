@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.1.0
+
+Mashups.
+
+- `audial.mashup(song_a, song_b)` mixes two whole songs into one: song A gives the beat, song B
+  the vocal, beatmatched and in key. Each song is a file or the `analysis_id` of an earlier
+  `segment()`. It waits for the mashup, downloads it and song B's placed vocal, and returns the
+  tempo, the keys and any warnings. 4 credits; a failed mashup gives them back.
+- `ableton_project=True`, or `audial.mashup_export(mashup_id)` later, adds a zipped Ableton Live
+  project (Live 11 or later): song A and song B on their own tracks, warped to song A's bars.
+  Free.
+- A refusal or failure raises `AudialAPIError` with the API's `code` (`SONG_TOO_SHORT`,
+  `NO_VOCALS`, `NO_BEAT`, ...). A 403 that carries a code (`MASHUP_NOT_AVAILABLE`) is no longer
+  reported as an authentication failure for these calls.
+- CLI: `audial mashup A B [--format wav] [--ableton]` and `audial mashup-export <mashup id>`.
+
 ## 2.0.4
 
 Documentation only; no code changes.

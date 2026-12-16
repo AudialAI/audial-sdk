@@ -4,7 +4,7 @@
 
 [audialmusic.ai](https://audialmusic.ai?utm_source=github&utm_medium=readme&utm_campaign=sdk) · [API reference](https://audialmusic.ai/resources/api-reference?utm_source=github&utm_medium=readme&utm_campaign=sdk)
 
-Python SDK for the Audial API: split stems, get a song's BPM, key and sections, lyrics with word timestamps, audio to MIDI, mastering, sample packs, and Serum 2 or Vital presets from a sample.
+Python SDK for the Audial API: split stems, get a song's BPM, key and sections, lyrics with word timestamps, audio to MIDI, mastering, sample packs, Serum 2 or Vital presets from a sample, and mashups of two songs.
 
 ## Common tasks
 
@@ -19,6 +19,7 @@ Python SDK for the Audial API: split stems, get a song's BPM, key and sections, 
 | Master a mix, optionally to a reference track | `audial.master("mix.wav")` |
 | Turn a song or loop into a sample pack | `audial.generate_samples("song.mp3")`, or `generate_samples(analysis_id=…)` after `segment` |
 | Make a Serum 2 or Vital preset from a one-shot sample | `audial.sound2serum("hit.wav")` / `audial.sound2vital("hit.wav")` |
+| Make a mashup: one song's beat under another song's vocal, beatmatched and in key, with an Ableton Live project | `audial.mashup("beat.mp3", "vocal.mp3", ableton_project=True)` |
 
 Every account gets 2 free runs on any function. After that a plan is needed: $10 a month or $100 a year for 100 credits a month ([plans](https://www.audialmusic.ai/product/pricing?utm_source=github&utm_medium=readme&utm_campaign=sdk)).
 
@@ -559,6 +560,28 @@ result = audial.sound2serum("path/to/clip.wav")
 print(f"Preset: {result['preset']}")
 ```
 
+### Mashups
+
+Mix two whole songs into one: song A gives the beat (its instrumental), song B gives the vocal,
+beatmatched and in key. Only use songs you have the rights to. Each song must be longer than 30
+seconds and at most 10 minutes. A mashup costs 4 credits, and a failed one gives them back; on a
+free account it uses all your free runs. It usually takes a few minutes.
+
+```python
+result = audial.mashup("path/to/beat.mp3", "path/to/vocal.mp3", ableton_project=True)
+print(result["mashup"])           # the mashup
+print(result["vocal"])            # song B's vocal as placed in the mashup
+print(result["tempo"], result["key"], result["warnings"])
+print(result["ableton_project"])  # a zipped Ableton Live project (Live 11 or later)
+```
+
+A song you already analysed with `segment()` can be given by its `analysis_id` instead of a
+file. The Ableton project (song A and song B on their own tracks, warped to song A's bars, with
+song A's sections as locators) is free, and can also be made later with
+`audial.mashup_export(result["mashup_id"])`. A refused or failed mashup raises `AudialAPIError`
+whose `code` says why: `SONG_TOO_SHORT`, `SONG_TOO_LONG`, `NO_BEAT` (song A has no steady beat),
+`NO_VOCALS` (song B has no vocal), `NO_GRID`, `PREPARE_FAILED` or `MASHUP_FAILED`.
+
 ### Text-to-Vocal Synthesis
 
 Sing lyrics in the timbre of a reference voice clip, following a melody:
@@ -684,6 +707,10 @@ audial sound2vital clip.wav
 
 # Sound-to-Serum 2 resynthesis
 audial sound2serum clip.wav
+
+# Mashup: song A's beat under song B's vocal (add --ableton for a Live project)
+audial mashup beat.mp3 vocal.mp3 --ableton
+audial mashup-export <mashup id>
 
 # Text-to-vocal synthesis
 audial text2vox voice_clip.wav "la la la la" --midi melody.mid
