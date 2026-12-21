@@ -104,7 +104,7 @@ def add_vocals(
     def finished(record: Dict[str, Any]) -> bool:
         state = record.get("state")
         if state in (EXECUTION_STATE_FAILED, EXECUTION_STATE_CANCELLED):
-            raise _failure(record)
+            raise _failure(record, "Add Vocals", "Add Vocals")
         files = (_run_of(record).get("render") or {}).get("files")
         return state == EXECUTION_STATE_COMPLETED and isinstance(files, dict) and bool(files.get("mashup"))
 
@@ -112,7 +112,7 @@ def add_vocals(
         stage = _run_of(record).get("stage") or record.get("state") or "working"
         return f"Status: {_STAGES.get(stage, stage)}"
 
-    record = _poll(proxy, exe_id, finished, "Add Vocals", max_wait, poll_interval, on_progress, describe)
+    record = _poll(proxy, exe_id, finished, "Add Vocals", max_wait, poll_interval, on_progress, describe, noun="run")
     print("Add Vocals completed!")
     run = _run_of(record)
     links = run["render"]["files"]

@@ -184,6 +184,7 @@ def test_raises_audial_api_error_with_the_api_message_on_failure(tmp_path, fake_
     with pytest.raises(AudialAPIError, match="could not be sung") as raised:
         audial.add_vocals(beat(tmp_path), "words")
     assert raised.value.code == "VOCALS_FAILED"
+    assert str(raised.value) == "Add Vocals failed: The lyrics could not be sung. (VOCALS_FAILED)"
     assert downloads == []
 
 
@@ -234,3 +235,22 @@ def test_cli_takes_lyrics_text_and_defaults():
 def test_cli_needs_lyrics():
     with pytest.raises(SystemExit):
         _cli(["add-vocals", "beat.mp3"])
+
+
+def test_cancelled_and_timeout_messages_say_add_vocals_not_mashup(tmp_path, fake_response, monkeypatch):
+    install(monkeypatch, Api(fake_response, [record("generating", "cancelled")]))
+    with pytest.raises(AudialAPIError) as raised:
+        audial.add_vocals(beat(tmp_path), "words")
+    assert str(raised.value) == "Add Vocals was cancelled."
+
+    install(monkeypatch, Api(fake_response, [record("rendering")]))
+    with pytest.raises(AudialAPIError) as raised:
+        audial.add_vocals(beat(tmp_path), "words", max_wait=0)
+    assert "look for run av1 later" in str(raised.value)
+    assert "mashup" not in str(raised.value).lower()
+
+
+def test_mashup_failure_wording_is_unchanged():
+    failed = {"state": "failed", "error": "Song B has no vocals to use.", "mashupRun": {"errorCode": "NO_VOCALS"}}
+    assert str(mashup_mod._failure(failed)) == "mashup failed: Song B has no vocals to use. (NO_VOCALS)"
+    assert str(mashup_mod._failure({"state": "cancelled"})) == "The mashup was cancelled."
