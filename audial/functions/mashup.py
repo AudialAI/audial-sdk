@@ -35,9 +35,8 @@ EXECUTION_STATE_CANCELLED = "cancelled"
 _ANALYSIS_ID = re.compile(r"[A-Za-z0-9_-]{6,128}")
 _EXECUTION_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 
-# What each stage of a mashup means, for the progress line.
+# What each stage of a mashup means, for the progress line (add_vocals has its own words).
 _STAGES = {
-    "generating": "writing and singing the vocals",  # add_vocals' first stage
     "preparing": "analysing both songs and splitting their stems",
     "planning": "lining up the songs",
     "rendering": "making the mashup",
@@ -292,7 +291,9 @@ def mashup_export(
     At most 10 an hour per mashup.
 
     Args:
-        mashup_id: The `mashup_id` mashup() returned.
+        mashup_id: The `mashup_id` mashup() returned, or the `exe_id`
+            add_vocals() returned (the project then has your beat and the
+            vocals on their own tracks).
         results_folder: Where to save the zip. Default: audial_results/
         api_key: API key override.
         max_wait: Maximum seconds to wait (usually under a minute).

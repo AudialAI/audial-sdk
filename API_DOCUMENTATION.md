@@ -22,6 +22,7 @@ This document provides comprehensive documentation for the Audial SDK, including
   - [Sound-to-Vital Resynthesis (sound2vital)](#sound-to-vital-resynthesis-sound2vital)
   - [Sound-to-Serum 2 Resynthesis (sound2serum)](#sound-to-serum-2-resynthesis-sound2serum)
   - [Mashups (mashup, mashup_export)](#mashups-mashup-mashup_export)
+  - [Add Vocals (add_vocals)](#add-vocals-add_vocals)
   - [Text-to-Vocal Synthesis (text2vox)](#text-to-vocal-synthesis-text2vox)
     - [Per-note lyrics](#per-note-lyrics)
   - [Vocal to Vocal (vox2vox)](#vox2vox-vox2vox)
@@ -40,6 +41,7 @@ This document provides comprehensive documentation for the Audial SDK, including
   - [sound2vital Commands](#sound2vital-commands)
   - [sound2serum Commands](#sound2serum-commands)
   - [mashup Commands](#mashup-commands)
+  - [add-vocals Commands](#add-vocals-commands)
   - [text2vox Commands](#text2vox-commands)
   - [vox2vox Commands](#vox2vox-commands)
   - [Service Status Command](#service-status-command)
@@ -1095,6 +1097,92 @@ for note in result["warnings"]:
 print(f"Ableton project: {result.get('ableton_project')}")
 ```
 
+### Add Vocals (add_vocals)
+
+Sing over your own beat: give your instrumental, the lyrics and a style, and get the beat back
+untouched (same tempo, key and timing) with vocals sung over it, plus the vocal alone. Both files
+are exactly the beat's length and start with it. Only use a beat you have the rights to. The beat
+must be 30 seconds to 6 minutes long. A run costs 4 credits, from the monthly credits and then
+top-ups; a failed one gives them back, a cancelled one does not. On a free account a run uses all
+the free runs, as a mashup does; it can start while at least one is left. It takes several
+minutes; the first job after an idle period also waits for workers to start.
+
+#### Function Signature
+
+```python
+def add_vocals(
+    beat: str,
+    lyrics: str,
+    prompt: Optional[str] = None,
+    vocal_language: str = "en",
+    audio_format: str = "mp3",
+    results_folder: Optional[str] = None,
+    api_key: Optional[str] = None,
+    max_wait: int = 2100,
+    poll_interval: int = 5,
+    on_progress: Optional[Callable[[dict], Any]] = None,
+) -> dict
+```
+
+#### Parameters
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `beat` | str | Yes | - | The instrumental (30 s to 6 min): a local audio file, or the `analysis_id` of a beat analysed with `segment()` (reused: nothing is uploaded again). A link is not taken: download the file first |
+| `lyrics` | str | Yes | - | The words to sing (not blank) |
+| `prompt` | str | No | `None` | The style of the voice and the singing, e.g. `"warm soul, female"` |
+| `vocal_language` | str | No | `"en"` | The language of the lyrics: `en`, `zh`, `ja`, `ko`, `es`, `fr`, `de`, `pt`, `it`, `ru`, `ar`, `hi`, or `unknown` to detect it from them |
+| `audio_format` | str | No | `"mp3"` | `"mp3"` or `"wav"` |
+| `max_wait` | int | No | `2100` | Maximum seconds to wait, as for a mashup |
+| `on_progress` | callable | No | `None` | Called with the execution record after every poll |
+
+#### Returns
+
+`add_vocals()` returns a dictionary containing:
+- `exe_id`: the run's execution id (for `mashup_export`)
+- `mix`: local path of the beat with the vocals on it, `<beat name>_with_vocals.<format>`
+- `vocal`: local path of the vocal alone, `<beat name>_vocals.<format>`
+- `bpm`: the beat's tempo, when reported
+- `key`: the beat's key, when reported
+- `warnings`: plain notes on the result, e.g. "The beat’s key is unknown, so the vocals were not
+  shifted." (a list, empty when there are none)
+- `files_folder`: the folder the files were saved to, `<results_folder>/<exe_id>_add_vocals/`
+
+`mashup_export(result["exe_id"])` makes a zipped Ableton Live project (Live 11 or later) of a
+finished run: the beat and the vocals on their own tracks. It is free and never uses a credit; see
+[Mashups](#mashups-mashup-mashup_export).
+
+#### Errors
+
+Empty lyrics, a format other than mp3 or wav, a link, or a beat that is neither an existing file
+nor an analysis id raise `AudialError` before anything is uploaded. `AudialAPIError.code` says why
+a run was refused or failed:
+
+| Code | Meaning |
+|------|---------|
+| `ADD_VOCALS_NOT_AVAILABLE` | Add Vocals is not open to the account yet |
+| `BEAT_LENGTH_UNKNOWN` | The beat's length can't be read: try again, or another file |
+| `SONG_TOO_SHORT` / `SONG_TOO_LONG` | The beat is under 30 seconds, or over 6 minutes |
+| `GENERATION_FAILED` | The vocals could not be made: try again, or change the style |
+| `NO_VOCALS` | Nothing was sung |
+
+A run that takes longer than `max_wait` raises `AudialAPIError` naming the run id: it may still
+finish. No free runs or credits left raises `SubscriptionRequiredError` or `AudialLimitReached`.
+
+#### Example
+
+```python
+import audial
+
+result = audial.add_vocals("path/to/beat.mp3", "la la la", prompt="warm soul, female")
+print(f"Beat with vocals: {result['mix']}")
+print(f"Vocal alone: {result['vocal']}")
+for note in result["warnings"]:
+    print(f"Note: {note}")
+project = audial.mashup_export(result["exe_id"])
+print(f"Ableton project: {project['ableton_project']}")
+```
+
 ### Text-to-Vocal Synthesis (text2vox)
 
 Synthesize a sung vocal in the timbre of a short reference voice clip, following a melody
@@ -1865,6 +1953,18 @@ the rights to.
 audial mashup path/to/beat.mp3 path/to/vocal.mp3
 audial mashup path/to/beat.mp3 path/to/vocal.mp3 --format wav --ableton
 audial mashup-export <mashup id>   # an Ableton Live project of a finished mashup (free)
+```
+
+### add-vocals Commands
+
+Sing over your own beat: your instrumental (30 s to 6 min) back untouched, with vocals for your
+lyrics and style (4 credits). Only use a beat you have the rights to. Give the lyrics with
+`--lyrics` or `--lyrics-file` (a UTF-8 text file).
+
+```bash
+audial add-vocals path/to/beat.mp3 --lyrics "la la la" --style "warm soul, female"
+audial add-vocals path/to/beat.mp3 --lyrics-file lyrics.txt --language es --format wav
+audial mashup-export <run id>   # an Ableton Live project of a finished run (free)
 ```
 
 ### text2vox Commands

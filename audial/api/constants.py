@@ -147,9 +147,10 @@ MASHUP_MAX_SECONDS = 600
 # The API gives up on a mashup after 32 minutes; wait a little longer than that.
 MASHUP_DEFAULT_MAX_WAIT = 2100
 MASHUP_DEFAULT_POLL_INTERVAL = 5
-# An Ableton Live project of a finished mashup (POST /functions/mashup/{id}/export).
-ADD_VOCALS_DEFAULT_MAX_WAIT = 1200
+# An Add Vocals run is a mashup with a first stage that sings the vocals; wait as long as for a mashup.
+ADD_VOCALS_DEFAULT_MAX_WAIT = MASHUP_DEFAULT_MAX_WAIT
 
+# An Ableton Live project of a finished mashup (POST /functions/mashup/{id}/export).
 MASHUP_EXPORT_FORMAT_ALS = "als"
 MASHUP_EXPORT_DEFAULT_MAX_WAIT = 600
 

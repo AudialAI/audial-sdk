@@ -46,7 +46,7 @@ def record(stage, state="processing"):
     return {"exeId": "av1", "state": state, "mashupRun": {"mode": "add-vocals", "stage": stage}}
 
 
-def completed(fmt="mp3"):
+def completed(fmt="mp3", plan_warnings=None, render_warnings=None, exports=None):
     run = {
         "mode": "add-vocals",
         "stage": "completed",
@@ -59,6 +59,12 @@ def completed(fmt="mp3"):
             },
         },
     }
+    if plan_warnings is not None:
+        run["plan"]["warnings"] = plan_warnings
+    if render_warnings is not None:
+        run["render"]["warnings"] = render_warnings
+    if exports is not None:
+        run["exports"] = exports
     return {"exeId": "av1", "state": "completed", "mashupRun": run}
 
 
@@ -74,6 +80,8 @@ class Api:
         if url.endswith("/upload"):
             name = files["file"][0]
             return self.fake_response(200, {"filename": name, "url": f"{STORE}/upload/{name}"})
+        if url.endswith("/export"):
+            return self.fake_response(202, {"exeId": "av1", "export": {"state": "running", "count": 0}})
         return self.start
 
     def get(self, url, headers=None, timeout=None):
@@ -267,3 +275,135 @@ def test_cli_preflight_names_generate_music(tmp_path):
         from audial.cli import commands
         commands.cli()
     assert names == ["generate_music"]
+
+
+def test_progress_lines_speak_of_the_beat_and_vocals_never_songs_or_a_mashup(
+    tmp_path, fake_response, monkeypatch, downloads, capsys
+):
+    stages = ["generating", "preparing", "planning", "rendering"]
+    install(monkeypatch, Api(fake_response, [record(s) for s in stages] + [completed()]))
+
+    audial.add_vocals(beat(tmp_path), "words", results_folder=str(tmp_path))
+
+    lines = [line for line in capsys.readouterr().out.splitlines() if "Status:" in line]
+    text = "\n".join(lines)
+    for words in (
+        "writing and singing the vocals",
+        "reading the beat and the vocals",
+        "lining the vocals up with the beat",
+        "mixing the vocals onto the beat",
+    ):
+        assert f"Status: {words}" in text
+    assert "mashup" not in text.lower() and "song" not in text.lower()
+
+
+def test_mashup_progress_words_are_unchanged():
+    assert mashup_mod._STAGES == {
+        "preparing": "analysing both songs and splitting their stems",
+        "planning": "lining up the songs",
+        "rendering": "making the mashup",
+    }
+
+
+def test_warnings_are_the_renders_reworded_list_never_the_plans(tmp_path, fake_response, monkeypatch, downloads):
+    done = completed(
+        plan_warnings=["Song A's key is unknown, so neither song was shifted."],
+        render_warnings=["The beat\u2019s key is unknown, so the vocals were not shifted.", 7],
+    )
+    install(monkeypatch, Api(fake_response, [done]))
+
+    result = audial.add_vocals(beat(tmp_path), "words", results_folder=str(tmp_path))
+
+    assert result["warnings"] == ["The beat\u2019s key is unknown, so the vocals were not shifted."]
+
+
+def test_warnings_is_an_empty_list_when_there_are_none(tmp_path, fake_response, monkeypatch, downloads):
+    install(monkeypatch, Api(fake_response, [completed(plan_warnings=["Song B's tempo is changed by 9%."])]))
+
+    result = audial.add_vocals(beat(tmp_path), "words", results_folder=str(tmp_path))
+
+    assert result["warnings"] == []
+
+
+def test_cli_prints_the_warnings_and_how_to_get_the_ableton_project(capsys):
+    with mock.patch("audial.cli.commands.add_vocals",
+                    return_value=dict(CLI_RESULT, warnings=["The vocals started 40 ms late."])):  # fmt: skip
+        _cli(["add-vocals", "beat.mp3", "--lyrics", "hello"])
+    out = capsys.readouterr().out
+    assert "Note: The vocals started 40 ms late." in out
+    assert "audial mashup-export av1" in out
+
+
+def test_mashup_export_makes_the_ableton_project_of_an_add_vocals_run(tmp_path, fake_response, monkeypatch, downloads):
+    zipped = {"filename": "My Beat Project.zip", "url": f"{STORE}%2Fexport%2FMy%20Beat%20Project.zip"}
+    records = [completed(exports={"als": {"state": "idle", "count": 1, "file": zipped, "warnings": []}})]
+    api = Api(fake_response, records)
+    install(monkeypatch, api)
+
+    project = audial.mashup_export("av1", results_folder=str(tmp_path))
+
+    url, body = api.posts[-1]
+    assert url.endswith("/functions/mashup/av1/export")
+    assert body == {"userId": "test-user-id", "format": "als"}
+    assert project["ableton_project"].endswith("My Beat Project.zip")
+
+
+def test_the_docs_say_how_to_get_the_ableton_project_the_limits_and_the_codes():
+    doc = audial.add_vocals.__doc__
+    assert "mashup_export(" in doc
+    assert "30 s" in doc and "6 min" in doc
+    for code in ("ADD_VOCALS_NOT_AVAILABLE", "BEAT_LENGTH_UNKNOWN", "SONG_TOO_SHORT", "SONG_TOO_LONG",
+                 "GENERATION_FAILED", "NO_VOCALS"):  # fmt: skip
+        assert code in doc
+    assert "warnings" in doc
+
+
+def test_cli_help_says_4_credits_and_names_mashup_export(capsys):
+    with pytest.raises(SystemExit):
+        _cli(["--help"])
+    top = capsys.readouterr().out
+    assert "(4 credits)" in " ".join(top.split()[top.split().index("add-vocals"):][:40])
+    with pytest.raises(SystemExit):
+        _cli(["add-vocals", "--help"])
+    own = " ".join(capsys.readouterr().out.split())
+    assert "4 credits" in own and "audial mashup-export" in own
+    assert "30 s" in own and "6 min" in own
+
+
+def test_a_lyrics_file_that_is_not_utf8_says_so_plainly(tmp_path, capsys):
+    lyrics = tmp_path / "lyrics.txt"
+    lyrics.write_bytes("caf\u00e9 au lait".encode("cp1252"))
+    with mock.patch("audial.cli.commands.add_vocals", return_value=CLI_RESULT) as run:
+        with pytest.raises(SystemExit) as raised:
+            _cli(["add-vocals", "beat.mp3", "--lyrics-file", str(lyrics)])
+    assert raised.value.code == 1
+    assert "Save the lyrics file as UTF-8 text." in capsys.readouterr().err
+    run.assert_not_called()
+
+
+@pytest.mark.parametrize("link", ["https://example.com/beat.mp3", "http://example.com/b", "HTTPS://x.io/beat.wav"])
+def test_a_link_as_the_beat_is_refused_before_anything_is_sent(link, fake_response, monkeypatch):
+    api = Api(fake_response, [completed()])
+    install(monkeypatch, api)
+    with pytest.raises(AudialError) as raised:
+        audial.add_vocals(link, "words")
+    assert str(raised.value) == (
+        "Give the beat as a file on this computer; links aren't taken \u2014 download it first."
+    )
+    assert api.posts == []
+
+
+def test_waits_as_long_as_a_mashup_by_default():
+    import inspect
+
+    from audial.api.constants import ADD_VOCALS_DEFAULT_MAX_WAIT, MASHUP_DEFAULT_MAX_WAIT
+
+    assert ADD_VOCALS_DEFAULT_MAX_WAIT == MASHUP_DEFAULT_MAX_WAIT == 2100
+    assert inspect.signature(audial.add_vocals).parameters["max_wait"].default == 2100
+
+
+def test_a_timeout_names_the_run_id_as_a_mashup_timeout_does(tmp_path, fake_response, monkeypatch):
+    install(monkeypatch, Api(fake_response, [record("generating")]))
+    with pytest.raises(AudialAPIError) as raised:
+        audial.add_vocals(beat(tmp_path), "words", max_wait=0)
+    assert str(raised.value) == "Add Vocals timed out after 0s. It may still finish: look for run av1 later."
