@@ -743,6 +743,7 @@ audial sound2serum clip.wav
 # Mashup: song A's beat under song B's vocal (add --ableton for a Live project)
 audial mashup beat.mp3 vocal.mp3 --ableton
 audial mashup-export <mashup id>
+audial add-vocals beat.mp3 --lyrics-file lyrics.txt --style "warm soul"
 
 # Text-to-vocal synthesis
 audial text2vox voice_clip.wav "la la la la" --midi melody.mid

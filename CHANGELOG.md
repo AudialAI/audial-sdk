@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.3.0 (unreleased)
+
+Add Vocals: your own instrumental back untouched, with vocals sung over it for your lyrics and style.
+
+- `audial.add_vocals(beat, lyrics, prompt=None, vocal_language="en", audio_format="mp3", ...)`.
+  `beat` is a local audio file (uploaded) or the analysis id of a beat you analysed with `segment()`.
+  Results are saved to `<results_folder>/<exeId>_add_vocals/` as `<beat name>_with_vocals.<fmt>` and
+  `<beat name>_vocals.<fmt>`.
+- Returns `exe_id`, `mix` and `vocal` (local paths), `bpm`, `key` and `files_folder`. Empty lyrics, an
+  unknown format or a missing beat raise `AudialError` before anything is uploaded; a refused, failed,
+  cancelled or timed-out run raises `AudialAPIError` with the API's message and `code`.
+- CLI: `audial add-vocals BEAT (--lyrics TEXT | --lyrics-file PATH) [--style TEXT] [--language CODE]
+  [--format mp3|wav]`.
+- The progress line for the new first stage reads "writing and singing the vocals".
+
 ## 2.2.0
 
 Vocal to Vocal: your recording, sung or spoken again in another voice you supply. The words, timing,

@@ -139,6 +139,7 @@ SOUND2SERUM_DEFAULT_POLL_INTERVAL = 5
 # beatmatched and in key (POST /functions/mashup). The finished files are on
 # exe_data["mashupRun"]["render"]["files"] ("mashup", "mashup_vocal").
 FUNCTION_MASHUP = "mashup"
+FUNCTION_ADD_VOCALS = "add-vocals"
 MASHUP_FORMATS = ("mp3", "wav")
 # Each song must be longer than this many seconds and at most MASHUP_MAX_SECONDS.
 MASHUP_MIN_SECONDS = 30
@@ -147,6 +148,8 @@ MASHUP_MAX_SECONDS = 600
 MASHUP_DEFAULT_MAX_WAIT = 2100
 MASHUP_DEFAULT_POLL_INTERVAL = 5
 # An Ableton Live project of a finished mashup (POST /functions/mashup/{id}/export).
+ADD_VOCALS_DEFAULT_MAX_WAIT = 1200
+
 MASHUP_EXPORT_FORMAT_ALS = "als"
 MASHUP_EXPORT_DEFAULT_MAX_WAIT = 600
 

@@ -21,6 +21,7 @@ from audial.api.constants import (
     FUNCTION_SOUND2VITAL,
     FUNCTION_SOUND2SERUM,
     FUNCTION_VOX2VOX,
+    FUNCTION_ADD_VOCALS,
     FUNCTION_MASHUP,
     MAX_RETRIES,
     REQUEST_TIMEOUT,
@@ -1505,6 +1506,47 @@ class AudialProxy:
         except requests.exceptions.RequestException as e:
             raise AudialAPIError(f"mashup request error: {str(e)}")
         answer = _mashup_response(response, "mashup was refused")
+        if isinstance(answer, dict) and isinstance(answer.get("execution"), dict):
+            return answer["execution"]
+        return answer
+
+    def start_add_vocals(
+        self,
+        beat: Dict[str, Any],
+        lyrics: str,
+        prompt: Optional[str] = None,
+        vocal_language: str = "en",
+        format: str = "mp3",
+    ) -> Dict[str, Any]:
+        """
+        Start Add Vocals: POST /functions/add-vocals. The API answers 202 with
+        a mashup-type execution (mashupRun.mode "add-vocals"); poll
+        get_execution with its "exeId".
+
+        Args:
+            beat: The beat: {"original": {"filename", "url"}} for an uploaded
+                file, or {"exeId": analysis_id} for a finished analysis.
+            lyrics: The words to sing.
+            prompt: The style of the singing. Left out of the request when None.
+            vocal_language: Language code of the lyrics.
+            format: "mp3" or "wav".
+
+        Returns:
+            Dict[str, Any]: The execution.
+        """
+        user_id = get_user_id(self.api_key)
+        body: Dict[str, Any] = {"userId": user_id, "beat": beat, "lyrics": lyrics}
+        if prompt is not None:
+            body["prompt"] = prompt
+        body["vocalLanguage"] = vocal_language
+        body["format"] = format
+        url = f"{self.base_url}/functions/{FUNCTION_ADD_VOCALS}"
+        headers = get_auth_headers(self.api_key)
+        try:
+            response = self.session.post(url, headers=headers, json=body, timeout=REQUEST_TIMEOUT)
+        except requests.exceptions.RequestException as e:
+            raise AudialAPIError(f"add-vocals request error: {str(e)}")
+        answer = _mashup_response(response, "add-vocals was refused")
         if isinstance(answer, dict) and isinstance(answer.get("execution"), dict):
             return answer["execution"]
         return answer

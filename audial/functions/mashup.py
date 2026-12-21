@@ -37,6 +37,7 @@ _EXECUTION_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 
 # What each stage of a mashup means, for the progress line.
 _STAGES = {
+    "generating": "writing and singing the vocals",  # add_vocals' first stage
     "preparing": "analysing both songs and splitting their stems",
     "planning": "lining up the songs",
     "rendering": "making the mashup",
