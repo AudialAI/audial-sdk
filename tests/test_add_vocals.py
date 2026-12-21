@@ -254,3 +254,16 @@ def test_mashup_failure_wording_is_unchanged():
     failed = {"state": "failed", "error": "Song B has no vocals to use.", "mashupRun": {"errorCode": "NO_VOCALS"}}
     assert str(mashup_mod._failure(failed)) == "mashup failed: Song B has no vocals to use. (NO_VOCALS)"
     assert str(mashup_mod._failure({"state": "cancelled"})) == "The mashup was cancelled."
+
+
+def test_cli_preflight_names_generate_music(tmp_path):
+    from audial import warmup
+
+    names = []
+    with mock.patch.object(warmup.WarmupReporter, "preflight",
+                           lambda self, function, api_key=None: names.append(function)), \
+            mock.patch("audial.cli.commands.add_vocals", return_value=CLI_RESULT), \
+            mock.patch.object(sys, "argv", ["audial", "add-vocals", "beat.mp3", "--lyrics", "hi"]):
+        from audial.cli import commands
+        commands.cli()
+    assert names == ["generate_music"]

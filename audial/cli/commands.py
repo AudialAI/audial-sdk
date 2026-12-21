@@ -994,7 +994,7 @@ def add_vocals_command(args) -> Dict[str, Any]:
             audio_format=args.format,
             results_folder=args.results_folder,
             api_key=args.api_key,
-            on_progress=warmup_reporter("stem_split", args),
+            on_progress=warmup_reporter("generate_music", args),
         )
 
         print("\nAdd Vocals Results:")
