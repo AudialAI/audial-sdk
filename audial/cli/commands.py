@@ -24,6 +24,7 @@ from audial.functions.sound2serum import sound2serum
 from audial.functions.text2vox import text2vox
 from audial.functions.vox2vox import vox2vox, check_vox2vox_input
 from audial.functions.mashup import mashup, mashup_export
+from audial.functions.add_vocals import add_vocals
 from audial import pipelines
 from audial import warmup
 from audial.status import status as functions_status
@@ -255,6 +256,30 @@ def setup_generate_music_parser(subparsers):
     parser.set_defaults(func=generate_music_command)
 
 
+def setup_add_vocals_parser(subparsers):
+    """Setup the parser for the add-vocals command."""
+    parser = subparsers.add_parser(
+        'add-vocals',
+        help='Sing over your own beat: your instrumental back untouched, with vocals for your lyrics and style '
+             '(4 credits)',
+        description='Sing over your own beat: your instrumental back untouched, with vocals for your lyrics '
+                    'and style (4 credits). The beat must be 30 s to 6 min long. It takes several minutes.',
+        epilog='For an Ableton Live project of the run (your beat and the vocals on their own tracks; free), '
+               'run: audial mashup-export <run id>'
+    )
+    parser.add_argument('beat', help='Your instrumental (30 s to 6 min): an audio file on this computer, or an '
+                                     'analysis id from segment')
+    words = parser.add_mutually_exclusive_group(required=True)
+    words.add_argument('--lyrics', help='The words to sing')
+    words.add_argument('--lyrics-file', help='A UTF-8 text file with the words to sing')
+    parser.add_argument('--style', help='The style of the singing, e.g. "warm soul, female"')
+    parser.add_argument('--language', default='en', help='Language code of the lyrics (default: en)')
+    parser.add_argument('--format', choices=['mp3', 'wav'], default='mp3', help='Format of the results')
+    parser.add_argument('--results-folder', help='Folder to save results (uses default if not specified)')
+    parser.add_argument('--api-key', help='API key to use (uses default if not specified)')
+    parser.set_defaults(func=add_vocals_command)
+
+
 def setup_mashup_parser(subparsers):
     """Setup the parsers for the mashup and mashup-export commands."""
     parser = subparsers.add_parser(
@@ -272,9 +297,10 @@ def setup_mashup_parser(subparsers):
 
     export = subparsers.add_parser(
         'mashup-export',
-        help='Make an Ableton Live project (Live 11 or later) of a finished mashup; free'
+        help='Make an Ableton Live project (Live 11 or later) of a finished mashup or Add Vocals run; free'
     )
-    export.add_argument('mashup_id', help='The mashup id that `audial mashup` printed')
+    export.add_argument('mashup_id', help='The mashup id that `audial mashup` printed, or the run id that '
+                                          '`audial add-vocals` printed')
     export.add_argument('--results-folder', help='Folder to save results (uses default if not specified)')
     export.add_argument('--api-key', help='API key to use (uses default if not specified)')
     export.set_defaults(func=mashup_export_command)
@@ -956,6 +982,49 @@ def mashup_command(args) -> Dict[str, Any]:
         sys.exit(1)
 
 
+def add_vocals_command(args) -> Dict[str, Any]:
+    """Handle the add-vocals command."""
+    try:
+        if args.lyrics_file:
+            try:
+                with open(os.path.expanduser(args.lyrics_file), encoding='utf-8') as f:
+                    lyrics = f.read()
+            except UnicodeDecodeError:
+                raise AudialError("Save the lyrics file as UTF-8 text.")
+            except OSError as e:
+                raise AudialError(f"Could not read the lyrics file: {e}")
+        else:
+            lyrics = args.lyrics
+        result = add_vocals(
+            args.beat,
+            lyrics,
+            prompt=args.style,
+            vocal_language=args.language,
+            audio_format=args.format,
+            results_folder=args.results_folder,
+            api_key=args.api_key,
+            on_progress=warmup_reporter("generate_music", args),
+        )
+
+        print("\nAdd Vocals Results:")
+        print(f"Run ID: {result['exe_id']}")
+        print(f"Beat with vocals: {result.get('mix')}")
+        print(f"Vocal alone: {result.get('vocal')}")
+        if result.get("bpm") is not None:
+            print(f"Tempo: {result['bpm']} BPM")
+        if result.get("key"):
+            print(f"Key: {result['key']}")
+        for warning in result.get("warnings") or []:
+            print(f"Note: {warning}")
+        print(f"\nResults saved to: {result['files_folder']}")
+        print(f"For an Ableton Live project (free): audial mashup-export {result['exe_id']}")
+        return result
+
+    except AudialError as e:
+        print(f"Error: {str(e)}", file=sys.stderr)
+        sys.exit(1)
+
+
 def mashup_export_command(args) -> Dict[str, Any]:
     """Handle the mashup-export command."""
     try:
@@ -1244,6 +1313,7 @@ def cli():
     setup_generate_samples_parser(subparsers)
     setup_generate_music_parser(subparsers)
     setup_mashup_parser(subparsers)
+    setup_add_vocals_parser(subparsers)
     setup_sound2vital_parser(subparsers)
     setup_sound2serum_parser(subparsers)
     setup_text2vox_parser(subparsers)

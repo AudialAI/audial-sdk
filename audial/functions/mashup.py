@@ -35,7 +35,7 @@ EXECUTION_STATE_CANCELLED = "cancelled"
 _ANALYSIS_ID = re.compile(r"[A-Za-z0-9_-]{6,128}")
 _EXECUTION_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 
-# What each stage of a mashup means, for the progress line.
+# What each stage of a mashup means, for the progress line (add_vocals has its own words).
 _STAGES = {
     "preparing": "analysing both songs and splitting their stems",
     "planning": "lining up the songs",
@@ -78,6 +78,7 @@ def _poll(
     poll_interval: float,
     on_progress: Optional[Callable[[Dict[str, Any]], Any]],
     describe: Callable[[Dict[str, Any]], str],
+    noun: str = "mashup",
 ) -> Dict[str, Any]:
     """Poll the mashup's execution until `done(record)`, reporting what changes."""
     started = time.time()
@@ -88,7 +89,7 @@ def _poll(
         if elapsed > max_wait:
             raise AudialAPIError(
                 f"{what} timed out after {max_wait:.0f}s. It may still finish: "
-                f"look for mashup {exe_id} later."
+                f"look for {noun} {exe_id} later."
             )
         time.sleep(poll_interval)
         try:
@@ -113,13 +114,15 @@ def _run_of(record: Dict[str, Any]) -> Dict[str, Any]:
     return run if isinstance(run, dict) else {}
 
 
-def _failure(record: Dict[str, Any]) -> AudialAPIError:
+def _failure(
+    record: Dict[str, Any], what: str = "mashup", cancelled: str = "The mashup"
+) -> AudialAPIError:
     run = _run_of(record)
     code = run.get("errorCode") if isinstance(run.get("errorCode"), str) else None
     if record.get("state") == EXECUTION_STATE_CANCELLED:
-        return AudialAPIError("The mashup was cancelled.", code=code)
+        return AudialAPIError(f"{cancelled} was cancelled.", code=code)
     error = record.get("error") or "Unknown error"
-    message = f"mashup failed: {error}" + (f" ({code})" if code else "")
+    message = f"{what} failed: {error}" + (f" ({code})" if code else "")
     return AudialAPIError(message, code=code)
 
 
@@ -288,7 +291,9 @@ def mashup_export(
     At most 10 an hour per mashup.
 
     Args:
-        mashup_id: The `mashup_id` mashup() returned.
+        mashup_id: The `mashup_id` mashup() returned, or the `exe_id`
+            add_vocals() returned (the project then has your beat and the
+            vocals on their own tracks).
         results_folder: Where to save the zip. Default: audial_results/
         api_key: API key override.
         max_wait: Maximum seconds to wait (usually under a minute).

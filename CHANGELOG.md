@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.3.0 (unreleased)
+
+Add Vocals: your own instrumental back untouched, with vocals sung over it for your lyrics and style.
+
+- `audial.add_vocals(beat, lyrics, prompt=None, vocal_language="en", audio_format="mp3", ...)`.
+  `beat` is a local audio file (uploaded) or the analysis id of a beat you analysed with `segment()`.
+  Results are saved to `<results_folder>/<exeId>_add_vocals/` as `<beat name>_with_vocals.<fmt>` and
+  `<beat name>_vocals.<fmt>`.
+- The beat must be 30 s to 6 min. A run costs 4 credits; on a free account it uses all the free runs.
+- Returns `exe_id`, `mix` and `vocal` (local paths), `bpm`, `key`, `warnings` (plain notes on the
+  result, worded for the beat and the vocals; empty when there are none) and `files_folder`. Empty
+  lyrics, an unknown format, a link or a missing beat raise `AudialError` before anything is
+  uploaded; a refused, failed, cancelled or timed-out run raises `AudialAPIError` with the API's
+  message and `code` (`ADD_VOCALS_NOT_AVAILABLE`, `BEAT_LENGTH_UNKNOWN`, `SONG_TOO_SHORT`,
+  `SONG_TOO_LONG`, `GENERATION_FAILED`, `NO_VOCALS`). It waits up to 2100 s by default, as a mashup does;
+  a timeout names the run id.
+- `audial.mashup_export(exe_id)` makes an Ableton Live project of a finished run (free).
+- CLI: `audial add-vocals BEAT (--lyrics TEXT | --lyrics-file PATH) [--style TEXT] [--language CODE]
+  [--format mp3|wav]` (4 credits); it prints the notes and the `audial mashup-export <run id>` line. A
+  lyrics file that is not UTF-8 text gets a plain error instead of a traceback.
+- Progress lines speak of the beat and the vocals: "writing and singing the vocals", "reading the beat
+  and the vocals", "lining the vocals up with the beat", "mixing the vocals onto the beat". Mashup's
+  progress words are unchanged.
+
 ## 2.2.0
 
 Vocal to Vocal: your recording, sung or spoken again in another voice you supply. The words, timing,

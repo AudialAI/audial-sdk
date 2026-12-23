@@ -4,7 +4,7 @@
 
 [audialmusic.ai](https://audialmusic.ai?utm_source=github&utm_medium=readme&utm_campaign=sdk) · [API reference](https://audialmusic.ai/resources/api-reference?utm_source=github&utm_medium=readme&utm_campaign=sdk)
 
-Python SDK for the Audial API: split stems, get a song's BPM, key and sections, lyrics with word timestamps, audio to MIDI, mastering, sample packs, Serum 2 or Vital presets from a sample, mashups of two songs, and your own recording sung or spoken in another voice.
+Python SDK for the Audial API: split stems, get a song's BPM, key and sections, lyrics with word timestamps, audio to MIDI, mastering, sample packs, Serum 2 or Vital presets from a sample, mashups of two songs, vocals sung over your own beat, and your own recording sung or spoken in another voice.
 
 ## Common tasks
 
@@ -20,6 +20,7 @@ Python SDK for the Audial API: split stems, get a song's BPM, key and sections, 
 | Turn a song or loop into a sample pack | `audial.generate_samples("song.mp3")`, or `generate_samples(analysis_id=…)` after `segment` |
 | Make a Serum 2 or Vital preset from a one-shot sample | `audial.sound2serum("hit.wav")` / `audial.sound2vital("hit.wav")` |
 | Make a mashup: one song's beat under another song's vocal, beatmatched and in key, with an Ableton Live project | `audial.mashup("beat.mp3", "vocal.mp3", ableton_project=True)` |
+| Sing over your own beat: vocals for your lyrics and style on your instrumental, untouched (Add Vocals) | `audial.add_vocals("beat.mp3", "your lyrics", prompt="warm soul, female")` |
 | Sing or say your recording again in another voice you supply (Vocal to Vocal) | `audial.vox2vox("take.wav", "voice.wav", consent=True)` |
 
 Every account gets 2 free runs on any function. After that a plan is needed: $10 a month or $100 a year for 100 credits a month ([plans](https://www.audialmusic.ai/product/pricing?utm_source=github&utm_medium=readme&utm_campaign=sdk)).
@@ -584,6 +585,38 @@ song A's sections as locators) is free, and can also be made later with
 whose `code` says why: `SONG_TOO_SHORT`, `SONG_TOO_LONG`, `NO_BEAT` (song A has no steady beat),
 `NO_VOCALS` (song B has no vocal), `NO_GRID`, `PREPARE_FAILED` or `MASHUP_FAILED`.
 
+### Add Vocals
+
+Sing over your own beat: give your instrumental, the lyrics and a style, and get your beat back
+untouched (same tempo, key and timing) with vocals sung over it, plus the vocal alone. Both files
+are exactly the beat's length and start with it. Only use a beat you have the rights to. The beat
+must be 30 seconds to 6 minutes long. A run costs 4 credits, and a failed one gives them back; on
+a free account it uses all your free runs, as a mashup does. It takes several minutes.
+
+```python
+result = audial.add_vocals(
+    "path/to/beat.mp3",
+    "I walk the line between the night and day\nAnd every road leads back to you",
+    prompt="warm soul, female",  # the style of the voice and the singing; optional
+    vocal_language="en",         # en zh ja ko es fr de pt it ru ar hi, or unknown
+)
+print(result["mix"])        # your beat with the vocals on it
+print(result["vocal"])      # the vocal alone
+print(result["bpm"], result["key"], result["warnings"])
+
+project = audial.mashup_export(result["exe_id"])  # an Ableton Live project of the run (free)
+print(project["ableton_project"])
+```
+
+A beat you already analysed with `segment()` can be given by its `analysis_id` instead of a file;
+a link is not taken (download the file first). `audial.mashup_export(result["exe_id"])` makes an
+Ableton Live project (Live 11 or later) of the run: your beat and the vocals on their own tracks.
+It is free. A refused or failed run raises `AudialAPIError` whose `code` says why:
+`ADD_VOCALS_NOT_AVAILABLE` (not open to your account yet), `BEAT_LENGTH_UNKNOWN` (the beat's
+length can't be read), `SONG_TOO_SHORT` (the beat is under 30 seconds), `SONG_TOO_LONG` (over 6
+minutes), `GENERATION_FAILED` (the vocals could not be made: try again, or change the style) or
+`NO_VOCALS` (nothing was sung).
+
 ### Text-to-Vocal Synthesis
 
 Sing lyrics in the timbre of a reference voice clip, following a melody:
@@ -743,6 +776,11 @@ audial sound2serum clip.wav
 # Mashup: song A's beat under song B's vocal (add --ableton for a Live project)
 audial mashup beat.mp3 vocal.mp3 --ableton
 audial mashup-export <mashup id>
+
+# Add Vocals: your beat (30 s to 6 min) with vocals for your lyrics and style (4 credits);
+# mashup-export makes an Ableton Live project of the run (free)
+audial add-vocals beat.mp3 --lyrics-file lyrics.txt --style "warm soul"
+audial mashup-export <run id>
 
 # Text-to-vocal synthesis
 audial text2vox voice_clip.wav "la la la la" --midi melody.mid
