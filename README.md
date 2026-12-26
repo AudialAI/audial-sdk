@@ -726,6 +726,36 @@ or silent is refused by the API before it runs: `AudialAPIError` with `code ==
 "AUDIO_INVALID"`. Each run uses one credit (separation included); a call refused before the
 job starts uses none.
 
+### Affiliate program
+
+Earn from referrals: customers get 10% off their first payment with your code, and you earn 20% of what each
+one pays Audial in their first 12 months. The program may not be open to every account yet; when it is not,
+the calls raise `AudialAPIError` with the code `AFFILIATES_NOT_AVAILABLE`.
+
+```python
+import audial
+
+terms = audial.affiliate_terms()          # no sign-in needed: version, summary, url
+status = audial.affiliate_status()        # joined, code, link, codeActive, payouts, figures, history
+
+# Only after the person has read and agreed to the terms themselves:
+audial.affiliate_join(code="MYCODE", accept_terms=True)
+
+# Stripe's identity and bank form: the person opens the link and fills it in themselves
+link = audial.affiliate_payout_link(country="US")["url"]
+
+audial.affiliate_leave(confirm=True)      # the code turns off at once
+```
+
+- `affiliate_join(code=None, accept_terms=False)` raises `AudialError` before any request unless
+  `accept_terms=True`; it then sends the current terms version. Leave `code` out to have one picked.
+- The code is reserved when the person joins and turns on after payout setup is complete.
+- `affiliate_leave(confirm=False)` raises before any request unless `confirm=True`.
+- Refusals are `AudialAPIError` with the API's `code`: `CODE_INVALID`, `CODE_TAKEN`, `ALREADY_AFFILIATE`,
+  `TERMS_OUTDATED`, `NOT_AFFILIATE`, `COUNTRY_NOT_SUPPORTED`, `CONFIRM_REQUIRED`, `RECONNECT_REQUIRED`,
+  `AFFILIATES_NOT_AVAILABLE`.
+- All but `affiliate_terms` take an optional `api_key`.
+
 ### Cold Starts
 
 Audial's GPU workers scale to zero, so the first job after an idle period waits a few
@@ -817,6 +847,9 @@ audial vox2vox my_line.wav --voice voice.wav --consent --speech --seed 7
 
 # Which services have a worker awake right now
 audial status
+
+# Affiliate program (see the Affiliate program section)
+audial affiliate status
 
 # Configuration
 audial config --api-key your_api_key_here

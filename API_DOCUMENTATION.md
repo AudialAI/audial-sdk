@@ -28,6 +28,7 @@ This document provides comprehensive documentation for the Audial SDK, including
     - [Per-note lyrics](#per-note-lyrics)
   - [Vocal to Vocal (vox2vox)](#vox2vox-vox2vox)
   - [Cold Starts and Service Status](#cold-starts-and-service-status)
+  - [Affiliate program](#affiliate-program)
   - [Error Handling](#error-handling)
 - [Command Line Interface](#command-line-interface)
   - [Configuration Commands](#configuration-commands)
@@ -45,6 +46,7 @@ This document provides comprehensive documentation for the Audial SDK, including
   - [add-vocals Commands](#add-vocals-commands)
   - [text2vox Commands](#text2vox-commands)
   - [vox2vox Commands](#vox2vox-commands)
+  - [Affiliate program commands](#affiliate-program-1)
   - [Service Status Command](#service-status-command)
 - [Result Data Structure](#result-data-structure)
 
@@ -1574,6 +1576,36 @@ also wait for the analysis's stems, which is reported as "Preparing the track…
 and costs no rate-limit allowance. The CLI does this automatically before every job (see
 [Service Status Command](#service-status-command)).
 
+### Affiliate program
+
+Earn from referrals: customers get 10% off their first payment with your code, and you earn 20% of what each
+one pays Audial in their first 12 months. The program may not be open to every account yet; when it is not,
+the calls raise `AudialAPIError` with the code `AFFILIATES_NOT_AVAILABLE`.
+
+```python
+import audial
+
+terms = audial.affiliate_terms()          # no sign-in needed: version, summary, url
+status = audial.affiliate_status()        # joined, code, link, codeActive, payouts, figures, history
+
+# Only after the person has read and agreed to the terms themselves:
+audial.affiliate_join(code="MYCODE", accept_terms=True)
+
+# Stripe's identity and bank form: the person opens the link and fills it in themselves
+link = audial.affiliate_payout_link(country="US")["url"]
+
+audial.affiliate_leave(confirm=True)      # the code turns off at once
+```
+
+- `affiliate_join(code=None, accept_terms=False)` raises `AudialError` before any request unless
+  `accept_terms=True`; it then sends the current terms version. Leave `code` out to have one picked.
+- The code is reserved when the person joins and turns on after payout setup is complete.
+- `affiliate_leave(confirm=False)` raises before any request unless `confirm=True`.
+- Refusals are `AudialAPIError` with the API's `code`: `CODE_INVALID`, `CODE_TAKEN`, `ALREADY_AFFILIATE`,
+  `TERMS_OUTDATED`, `NOT_AFFILIATE`, `COUNTRY_NOT_SUPPORTED`, `CONFIRM_REQUIRED`, `RECONNECT_REQUIRED`,
+  `AFFILIATES_NOT_AVAILABLE`.
+- All but `affiliate_terms` take an optional `api_key`.
+
 ### Error Handling
 
 The SDK provides custom exception classes for better error handling:
@@ -2119,6 +2151,20 @@ A MIDI file is refused before anything is uploaded, naming the argument it was g
 ```
 Error: --voice must be audio (wav, mp3, flac…); voice.mid is a MIDI file
 ```
+
+### Affiliate program
+
+```bash
+audial affiliate terms                          # the current terms (no sign-in needed)
+audial affiliate join --code MYCODE --agree     # --agree: you have read and agree to the terms
+audial affiliate status
+audial affiliate payouts --country US          # prints Stripe's payout setup link
+audial affiliate leave --yes
+```
+
+You agree to the terms yourself (`--agree`) and fill in Stripe's identity and bank form yourself; the code
+turns on after payout setup. Every subcommand takes `--json` (print the raw document) and `--api-key`.
+`join` without `--agree` and `leave` without `--yes` stop before sending anything.
 
 ### Service Status Command
 
