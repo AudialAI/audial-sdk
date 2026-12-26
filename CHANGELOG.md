@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased (docs only)
+
+The docs give credits as the API now counts them: a song uses 2 credits (a batch of 3 uses 6;
+`understand` uses 1), Text to Vocal 2 a render, a mashup or Add Vocals 4, everything else 1, and
+the BPM and key check is free. On the free runs a song is a 30-second preview (one song, and
+`result["execution"]["freePreview"]` says so) and Text to Vocal sings up to 30 seconds.
+
+- API_DOCUMENTATION.md: a "Credits and Free Runs" section with every function's cost, the free-run
+  previews and the 402 `FREE_PREVIEW_LIMIT`, which the SDK already raises as
+  `SubscriptionRequiredError` with the API's message (no code change). The text2vox section no
+  longer calls it subscription-only.
+- README: the costs, a short Music Generation section, and the text2vox free-run limit.
+
 ## 2.3.0 (unreleased)
 
 Add Vocals: your own instrumental back untouched, with vocals sung over it for your lyrics and style.

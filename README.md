@@ -25,6 +25,8 @@ Python SDK for the Audial API: split stems, get a song's BPM, key and sections, 
 
 Every account gets 2 free runs on any function. After that a plan is needed: $10 a month or $100 a year for 100 credits a month ([plans](https://www.audialmusic.ai/product/pricing?utm_source=github&utm_medium=readme&utm_campaign=sdk)).
 
+A song uses 2 credits (a batch of 3 uses 6). Text to Vocal uses 2 credits a render. A mashup or Add Vocals uses 4. Everything else uses 1, and the BPM and key check is free. On the free runs, a song is a 30-second preview and Text to Vocal sings up to 30 seconds. Every function's cost: [Credits and Free Runs](API_DOCUMENTATION.md#credits-and-free-runs).
+
 ## Overview
 
 The Audial SDK provides a user-friendly interface to Audial's powerful audio processing capabilities. With just a few lines of code, you can perform professional-grade audio operations including:
@@ -375,7 +377,7 @@ background as soon as the analysis starts. Until they are ready the API answers
 keeps trying for up to `wait_s` seconds (default 600). Audio features need only the mix.
 
 On the 2 free runs, an analysis counts as one run and everything you add to it (features, tags,
-lyrics, a sample pack) is included. On a plan, each call is one credit, and each add-on is its own
+lyrics, a sample pack) is included. On a plan, an analysis is one credit, and each add-on is its own
 credit. `analyze` (tempo and key) never uses one. Calling an add-on on a file, without an
 analysis, analyses it first (one more run or credit). Calling an add-on
 again returns the same result (`rerun=True` makes a new one).
@@ -499,6 +501,21 @@ midi = audial.generate_midi(
     bpm=140
 )
 ```
+
+### Music Generation
+
+Make a song with the Audial music model (text to music, covers and remixes, or `understand` to
+read one):
+
+```python
+result = audial.generate_music("warm lofi hip hop, dusty drums", audio_duration=90)
+print(result["files"]["files"])   # the song, downloaded
+```
+
+A song uses 2 credits, so `batch_size=3` uses 6; `understand` uses 1. On the free runs it makes
+one song of at most 30 seconds (a remix section must start in the first 30 seconds), and
+`result["execution"]["freePreview"]` is `{"seconds": 30}`. See
+[Credits and Free Runs](API_DOCUMENTATION.md#credits-and-free-runs).
 
 ### Pipelines
 
@@ -631,6 +648,11 @@ result = audial.text2vox(
 
 The MIDI must be one note at a time: a single melody line, not chords or harmony. A file with
 chords or overlapping notes is refused before anything runs, and nothing is charged.
+
+A render uses 2 credits. On the free runs the melody may be up to 30 seconds long (2 minutes on a
+plan): a longer one is refused before anything runs, and no free run is used. The API answers
+HTTP 402 `FREE_PREVIEW_LIMIT` and the SDK raises `SubscriptionRequiredError` with the API's
+message, which says how long the melody is and what to change.
 
 #### Per-note lyrics
 
@@ -845,9 +867,13 @@ try:
 except AudialValidationError as e:
     print(f"Unusable input: {e} (position {e.position})")
 except SubscriptionRequiredError as e:
+    # HTTP 402: the free runs are used up, or a free run asked for more than its
+    # 30-second preview (e.response.json()["code"] == "FREE_PREVIEW_LIMIT"). The message
+    # is the API's own.
     print(f"Subscription required: {e}")
 except AudialLimitReached as e:
-    # Monthly API calls used up (HTTP 402 API_LIMIT_REACHED). Never retried.
+    # No credits left this month, or fewer than this call needs (HTTP 402
+    # API_LIMIT_REACHED; the API's own sentence is e.response.json()["error"]). Never retried.
     print(e)  # Monthly API limit reached (100/100). Resets 2026-12-23. More calls: ...
     print(e.limit, e.used, e.resets_at, e.upgrade_url)  # resets_at is a UTC datetime
 except AudialAuthError as e:
