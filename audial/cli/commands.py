@@ -479,7 +479,7 @@ def setup_affiliate_parser(subparsers):
     common(p)
 
     p = sub.add_parser('payouts', help="Get Stripe's payout setup link")
-    p.add_argument('--country', help='Two-letter country code of your bank account')
+    p.add_argument('--country', help='Two-letter country code of your bank account (only US for now)')
     common(p)
 
     p = sub.add_parser('leave', help='Leave the program (your code turns off at once)')
@@ -618,61 +618,105 @@ def status_command(args) -> Dict[str, Any]:
         sys.exit(1)
 
 
+_CODE_OFF_REASONS = {
+    "not-started": "off until you set up payouts",
+    "pending": "off while Stripe checks your details",
+    "needs-info": "off until you give Stripe the information it asked for",
+}
+_PAYOUT_BLOCKS = {
+    "below-minimum": "your balance is below the minimum",
+    "payouts-not-ready": "payout setup is not finished",
+    "held": "a payout is on hold",
+    "paused": "your membership is paused",
+}
+
+
 def _print_affiliate_status(doc: Dict[str, Any]) -> None:
     terms = doc.get("terms") or {}
+    payouts = doc.get("payouts") or {}
+    state = payouts.get("state", "unknown")
     if not doc.get("joined"):
-        print("Not in the affiliate program." + (" Left the program." if doc.get("left") else ""))
+        print("Not in the affiliate program.")
         if terms.get("version"):
             print(f"Current terms: {terms['version']} ({terms.get('url', '')})")
         return
-    print(f"Code: {doc.get('code')} ({'on' if doc.get('codeActive') else 'off until payout setup is complete'})")
+    if doc.get("left"):
+        print("You left the program.")
+        return
+    if doc.get("codeActive"):
+        print(f"Code: {doc.get('code')} (on)")
+    elif state == "ready":
+        print(f"Code: {doc.get('code')} (off)")
+        print("Your code is off.")
+    else:
+        reason = _CODE_OFF_REASONS.get(state, "off until payout setup is complete")
+        print(f"Code: {doc.get('code')} ({reason})")
     if doc.get("link"):
         print(f"Link: {doc['link']}")
-    payouts = doc.get("payouts") or {}
-    print(f"Payouts: {payouts.get('state', 'unknown')}")
+    print(f"Payouts: {state}")
     if doc.get("newerTerms"):
         print("The terms have changed since you agreed to them.")
-    if doc.get("nextPayout"):
-        print(f"Next payout: {doc['nextPayout']}")
+    nxt = doc.get("nextPayout")
+    if isinstance(nxt, dict) and nxt.get("date"):
+        line = f"Next payout: {nxt['date']}"
+        if nxt.get("blockedBy"):
+            line += f" (not paid yet: {_PAYOUT_BLOCKS.get(nxt['blockedBy'], nxt['blockedBy'])})"
+        print(line)
 
 
 def affiliate_command(args) -> Dict[str, Any]:
     """Handle `audial affiliate terms|join|status|payouts|leave`."""
+    as_json = getattr(args, "as_json", False)
     try:
         action = args.affiliate_command
         if action == "terms":
             doc = affiliate_api.affiliate_terms()
-            if not getattr(args, "as_json", False):
-                print(f"Affiliate terms {doc.get('version')}:")
-                for line in doc.get("summary") or []:
-                    print(f"  - {line}")
-                if doc.get("url"):
-                    print(f"Full terms: {doc['url']}")
+            if not as_json:
+                _print_affiliate_terms(doc)
         elif action == "join":
+            if not args.agree:
+                raise AudialError(
+                    "Pass --agree once you have read and agree to the terms "
+                    "(run `audial affiliate terms` to read them)")
+            terms = affiliate_api.affiliate_terms()
+            # Show the terms and send the version that was shown.
+            _print_affiliate_terms(terms, out=sys.stderr if as_json else sys.stdout)
             doc = affiliate_api.affiliate_join(
-                code=args.code, accept_terms=args.agree, api_key=args.api_key)
-            if not getattr(args, "as_json", False):
+                code=args.code, accept_terms=True, api_key=args.api_key,
+                terms_version=terms.get("version"))
+            if not as_json:
                 _print_affiliate_status(doc)
-                print("Next: run `audial affiliate payouts` and finish Stripe's form; "
+                print("Next: run `audial affiliate payouts --country US` and finish Stripe's form; "
                       "the code turns on after payout setup.")
         elif action == "status":
             doc = affiliate_api.affiliate_status(api_key=args.api_key)
-            if not getattr(args, "as_json", False):
+            if not as_json:
                 _print_affiliate_status(doc)
         elif action == "payouts":
             doc = affiliate_api.affiliate_payout_link(country=args.country, api_key=args.api_key)
-            if not getattr(args, "as_json", False):
+            if not as_json:
                 print(f"Open this link to set up payouts: {doc.get('url')}")
         else:
-            doc = affiliate_api.affiliate_leave(confirm=args.yes, api_key=args.api_key)
-            if not getattr(args, "as_json", False):
+            if not args.yes:
+                raise AudialError("Pass --yes to confirm that you want to leave the affiliate program")
+            doc = affiliate_api.affiliate_leave(confirm=True, api_key=args.api_key)
+            if not as_json:
                 print("You have left the affiliate program. Your code is off.")
-        if getattr(args, "as_json", False):
+        if as_json:
             print(json.dumps(doc, indent=2, default=str))
         return doc
     except AudialError as e:
         print(f"Error: {str(e)}", file=sys.stderr)
         sys.exit(1)
+
+
+def _print_affiliate_terms(doc: Dict[str, Any], out=None) -> None:
+    out = out or sys.stdout
+    print(f"Affiliate terms {doc.get('version')}:", file=out)
+    for line in doc.get("summary") or []:
+        print(f"  - {line}", file=out)
+    if doc.get("url"):
+        print(f"Full terms: {doc['url']}", file=out)
 
 
 def analyze_command(args) -> Dict[str, Any]:

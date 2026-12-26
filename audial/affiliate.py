@@ -52,6 +52,7 @@ def affiliate_join(
     code: Optional[str] = None,
     accept_terms: bool = False,
     api_key: Optional[str] = None,
+    terms_version: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Join the affiliate program.
@@ -64,6 +65,11 @@ def affiliate_join(
             API picks one when omitted.
         accept_terms (bool): The person agrees to the current terms.
         api_key (str, optional): API key override.
+        terms_version (str, optional): The ``version`` that ``affiliate_terms()``
+            returned and the person was shown. Sent as given, so the person
+            agrees to exactly what they read; the API answers ``TERMS_OUTDATED``
+            if the terms have changed since. When omitted, the current version
+            is fetched and sent.
 
     Returns:
         Dict[str, Any]: The status view. The code turns on once payout setup is
@@ -77,7 +83,7 @@ def affiliate_join(
     if accept_terms is not True:
         raise AudialError("Pass accept_terms=True once the person has agreed to the terms")
     proxy = AudialProxy(api_key)
-    version = proxy.affiliate_terms().get("version")
+    version = terms_version if terms_version is not None else proxy.affiliate_terms().get("version")
     body: Dict[str, Any] = {"acceptTerms": True, "termsVersion": version}
     if code:
         body["code"] = code

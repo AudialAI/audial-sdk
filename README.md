@@ -729,8 +729,8 @@ job starts uses none.
 ### Affiliate program
 
 Earn from referrals: customers get 10% off their first payment with your code, and you earn 20% of what each
-one pays Audial in their first 12 months. The program may not be open to every account yet; when it is not,
-the calls raise `AudialAPIError` with the code `AFFILIATES_NOT_AVAILABLE`.
+one pays Audial in their first 12 months. If the program isn't open to an account, the calls raise `AudialAPIError` with code
+`AFFILIATES_NOT_AVAILABLE`.
 
 ```python
 import audial
@@ -739,7 +739,7 @@ terms = audial.affiliate_terms()          # no sign-in needed: version, summary,
 status = audial.affiliate_status()        # joined, code, link, codeActive, payouts, figures, history
 
 # Only after the person has read and agreed to the terms themselves:
-audial.affiliate_join(code="MYCODE", accept_terms=True)
+audial.affiliate_join(code="MYCODE", accept_terms=True, terms_version=terms["version"])
 
 # Stripe's identity and bank form: the person opens the link and fills it in themselves
 link = audial.affiliate_payout_link(country="US")["url"]
@@ -747,8 +747,9 @@ link = audial.affiliate_payout_link(country="US")["url"]
 audial.affiliate_leave(confirm=True)      # the code turns off at once
 ```
 
-- `affiliate_join(code=None, accept_terms=False)` raises `AudialError` before any request unless
-  `accept_terms=True`; it then sends the current terms version. Leave `code` out to have one picked.
+- `affiliate_join(code=None, accept_terms=False, terms_version=None)` raises `AudialError` before any request unless
+  `accept_terms=True`; it then sends `terms_version` as given (the version the person was shown), or
+  the current version when you leave it out. Leave `code` out to have one picked.
 - The code is reserved when the person joins and turns on after payout setup is complete.
 - `affiliate_leave(confirm=False)` raises before any request unless `confirm=True`.
 - Refusals are `AudialAPIError` with the API's `code`: `CODE_INVALID`, `CODE_TAKEN`, `ALREADY_AFFILIATE`,

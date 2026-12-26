@@ -5,10 +5,10 @@
 Affiliate program: join, read your status, get the payout setup link and leave, from Python or the command line.
 
 - `audial.affiliate_terms()` (needs no sign-in), `audial.affiliate_status()`,
-  `audial.affiliate_join(code=None, accept_terms=False)`, `audial.affiliate_payout_link(country=None)` and
+  `audial.affiliate_join(code=None, accept_terms=False, terms_version=None)`, `audial.affiliate_payout_link(country=None)` and
   `audial.affiliate_leave(confirm=False)`.
 - The person must agree to the terms themselves: `affiliate_join` raises `AudialError` before any request unless
-  `accept_terms=True`, and sends the current terms version. `affiliate_leave` raises unless `confirm=True`.
+  `accept_terms=True`, and sends `terms_version` as given, or the current version when it is None. `affiliate_leave` raises unless `confirm=True`.
 - The person finishes Stripe's identity and bank form themselves, through the link `affiliate_payout_link` returns.
   The code is reserved at join and turns on after payout setup.
 - API refusals are `AudialAPIError` with the API's `code` (`CODE_TAKEN`, `CODE_INVALID`, `ALREADY_AFFILIATE`,
