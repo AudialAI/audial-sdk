@@ -1,6 +1,7 @@
 """Example: Sing lyrics in the timbre of a reference voice clip.
 
-Requires an active Audial subscription (see API_DOCUMENTATION.md).
+A render uses 2 credits. On the free runs the melody may be up to 30 seconds long
+(see Credits and Free Runs in API_DOCUMENTATION.md).
 Exactly one of midi_file / melody_audio_file must be given.
 """
 import audial

@@ -6,6 +6,7 @@ This document provides comprehensive documentation for the Audial SDK, including
 
 - [Python API](#python-api)
   - [Configuration](#configuration)
+  - [Credits and Free Runs](#credits-and-free-runs)
   - [Pipelines](#pipelines)
   - [Stem Splitting](#stem-splitting)
   - [Audio Analysis](#audio-analysis)
@@ -75,6 +76,62 @@ audial.config.set_results_folder("path/to/custom/folder")
 
 # Get current results folder
 results_folder = audial.config.get_results_folder()
+```
+
+### Credits and Free Runs
+
+A song uses 2 credits (a batch of 3 uses 6). Text to Vocal uses 2 credits a render. A mashup or
+Add Vocals uses 4. Everything else uses 1, and the BPM and key check is free.
+
+| Call | Credits on a plan |
+|------|-------------------|
+| `generate_music`, any `task_type` that makes audio | 2 per song: `batch_size` songs use 2 × `batch_size` |
+| `generate_music(task_type="understand")` (reads a song, makes no audio) | 1 |
+| `text2vox` | 2 |
+| `mashup`, `add_vocals` | 4 |
+| `analyze` | 0 |
+| Every other call, each analysis add-on included | 1 |
+
+When an account has fewer credits left than a call needs, the API answers HTTP 402
+`API_LIMIT_REACHED` and the SDK raises `AudialLimitReached`: nothing runs and nothing is taken.
+When some credits are left, the answer also carries `needed` and `available` and says so in its
+own words ("This needs 6 credits and you have 4 left. …"), in `e.response.json()`. A run that
+fails gives back every credit it took.
+
+**Free runs.** Every account gets 2 free runs. On them, an analysis and everything added to it
+count once, and a song or a Text to Vocal render counts as one run. On the free runs, a song is
+a 30-second preview and Text to Vocal sings up to 30 seconds:
+
+- `generate_music` makes one song (`batch_size` is taken as 1) of at most 30 seconds:
+  `audio_duration` is capped at 30, and is 30 when you leave it out, for every `task_type` that
+  makes audio. A remix section must start before 30 s, and its end is kept within the first 30 s
+  (`repainting_end` -1 or past 30 becomes 30). `understand` is unchanged. The execution record
+  says when this happened: `result["execution"]["freePreview"] == {"seconds": 30}`.
+- `text2vox` takes a melody of up to 30 seconds (2 minutes on a plan), measured before anything
+  runs: a MIDI melody to the end of its last note, an audio melody by the file's length.
+
+A longer Text to Vocal melody, or a remix section that starts at 30 s or later, is refused before
+anything runs, and no free run is used: HTTP 402 with `code` `FREE_PREVIEW_LIMIT`,
+`limitSeconds`, `seconds` and `upgradeUrl`. The SDK raises `SubscriptionRequiredError` with the
+API's message, for example:
+
+> Free runs of Text to Vocal sing up to 30 seconds of melody, and this melody is 74 seconds
+> long. Trim it to 30 seconds, or subscribe to sing up to 2 minutes: https://…
+
+The exception's `code` is `SUBSCRIPTION_REQUIRED`, as for every 402 other than
+`API_LIMIT_REACHED`; to tell the two apart, read the API's own code from the answer:
+
+```python
+from audial.api.exceptions import SubscriptionRequiredError
+
+try:
+    audial.text2vox(reference_file="voice.wav", lyrics="la la la", midi_file="long_melody.mid")
+except SubscriptionRequiredError as e:
+    body = e.response.json() if e.response is not None else {}
+    if body.get("code") == "FREE_PREVIEW_LIMIT":
+        print(e)  # trim the melody to body["limitSeconds"] seconds, or subscribe
+    else:
+        print(e)  # the free runs are used up
 ```
 
 ### Pipelines
@@ -497,9 +554,10 @@ print(full["analysis"]["features"]["energy"], full["analysis"]["tags"]["genres"]
 ```
 
 Cost: on the 2 free runs, an analysis counts as one run and everything you add to it (features,
-tags, lyrics, a sample pack) is included. On a plan, each call is one credit and each add-on is its
-own credit; `analyze` never uses one. Calling those on their own, without an analysis, counts as a
-run each (for example `generate_samples(file_path)`, which makes its own analysis).
+tags, lyrics, a sample pack) is included. On a plan, an analysis is one credit and each add-on is
+its own credit; `analyze` never uses one. Calling those on their own, without an analysis, counts
+as a run each (for example `generate_samples(file_path)`, which makes its own analysis). See
+[Credits and Free Runs](#credits-and-free-runs) for every function.
 
 #### The tempo map
 
@@ -1186,8 +1244,10 @@ print(f"Ableton project: {project['ableton_project']}")
 ### Text-to-Vocal Synthesis (text2vox)
 
 Synthesize a sung vocal in the timbre of a short reference voice clip, following a melody
-(MIDI or audio) and lyrics. This is a paid function -- it requires an active Audial
-subscription in addition to a valid API key (see [Error Handling](#error-handling)).
+(MIDI or audio) and lyrics. A render uses 2 credits. On the 2 free runs a render counts as one
+run and the melody may be up to 30 seconds long (2 minutes on a plan); a longer one is refused
+before anything runs with HTTP 402 `FREE_PREVIEW_LIMIT`, raised as `SubscriptionRequiredError`
+with the API's message, and no free run is used (see [Credits and Free Runs](#credits-and-free-runs)).
 
 Exactly one of `midi_file` / `melody_audio_file` must be given -- the underlying worker
 needs one of the two to drive the melody.
@@ -1535,8 +1595,9 @@ except AudialValidationError as e:
     # per-note lyrics; `position` is the 1-based note the message is about
 except SubscriptionRequiredError as e:
     print(f"Subscription required: {e}")
-    # sound2vital, sound2serum and text2vox require an active Audial subscription
-    # (HTTP 402, code SUBSCRIPTION_REQUIRED) in addition to a valid API key
+    # HTTP 402: the 2 free runs are used up (SUBSCRIPTION_REQUIRED), or a free run asked
+    # for more than its 30-second preview (FREE_PREVIEW_LIMIT; see Credits and Free Runs).
+    # The message is the API's own.
 except AudialAuthError as e:
     print(f"Authentication error: {e}")
     # Handle authentication issues
