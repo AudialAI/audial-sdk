@@ -28,7 +28,7 @@ from audial.api.constants import (
     STATUS_FUNCTIONS,
     get_api_base_url,
 )
-from audial.api.auth import get_auth_headers
+from audial.api.auth import get_auth_headers, get_client_identifier
 from audial.api.exceptions import (
     AudialAPIError,
     AudialAuthError,
@@ -1666,6 +1666,54 @@ class AudialProxy:
         except requests.exceptions.RequestException as e:
             raise AudialAPIError(f"Failed to get allowance: {str(e)}")
         return _pipeline_response(response, "Failed to get allowance")
+
+    def affiliate_terms(self) -> Dict[str, Any]:
+        """GET /affiliate/terms: the current program terms. Needs no sign-in."""
+        url = f"{self.base_url}/affiliate/terms"
+        headers = {
+            "User-Agent": get_client_identifier(),
+            "x-audial-client": get_client_identifier(),
+        }
+        try:
+            response = self.session.get(url, headers=headers, timeout=REQUEST_TIMEOUT)
+        except requests.exceptions.RequestException as e:
+            raise AudialAPIError(f"Failed to get the affiliate terms: {str(e)}")
+        return _mashup_response(response, "Failed to get the affiliate terms")
+
+    def _affiliate_call(self, method: str, path: str, context: str,
+                        body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        url = f"{self.base_url}/affiliate{path}"
+        headers = get_auth_headers(self.api_key)
+        try:
+            if method == "GET":
+                response = self.session.get(url, headers=headers, timeout=REQUEST_TIMEOUT)
+            else:
+                response = self.session.post(url, headers=headers, json=body or {},
+                                             timeout=REQUEST_TIMEOUT)
+        except requests.exceptions.RequestException as e:
+            raise AudialAPIError(f"{context}: {str(e)}")
+        # A 403 that carries a code (AFFILIATES_NOT_AVAILABLE, RECONNECT_REQUIRED)
+        # is the API refusing this action, not a bad key.
+        return _mashup_response(response, context)
+
+    def affiliate_status(self) -> Dict[str, Any]:
+        """GET /affiliate: the signed-in person's affiliate status view."""
+        return self._affiliate_call("GET", "", "Failed to get the affiliate status")
+
+    def affiliate_join(self, body: Dict[str, Any]) -> Dict[str, Any]:
+        """POST /affiliate: join the program. `body` is the request JSON."""
+        return self._affiliate_call("POST", "", "Failed to join the affiliate program", body)
+
+    def affiliate_payout_link(self, country: Optional[str] = None) -> Dict[str, Any]:
+        """POST /affiliate/payout-link: Stripe's payout setup link."""
+        body = {"country": country} if country else {}
+        return self._affiliate_call("POST", "/payout-link",
+                                    "Failed to get the payout setup link", body)
+
+    def affiliate_leave(self) -> Dict[str, Any]:
+        """POST /affiliate/leave: leave the program (the code turns off at once)."""
+        return self._affiliate_call("POST", "/leave", "Failed to leave the affiliate program",
+                                    {"confirm": True})
 
     def get_functions_status(self, function: Optional[str] = None) -> Dict[str, Any]:
         """

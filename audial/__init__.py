@@ -2,7 +2,7 @@
 Audial SDK: A Python package for interacting with the Audial audio processing API.
 """
 
-__version__ = "2.3.0"
+__version__ = "2.4.0"
 
 # Pipelines: multi-step jobs (audial.pipelines.run/get/cancel/list).
 # Imported before the functions below, which build on it.
@@ -19,6 +19,13 @@ from audial import grid
 from audial.lyrics import text2vox_tokens
 from audial.status import status
 from audial.usage import usage
+from audial.affiliate import (
+    affiliate_terms,
+    affiliate_status,
+    affiliate_join,
+    affiliate_payout_link,
+    affiliate_leave,
+)
 
 # Import and re-export public functions
 from audial.functions.stem_split import stem_split
@@ -60,6 +67,11 @@ __all__ = [
     "grid",
     "status",
     "usage",
+    "affiliate_terms",
+    "affiliate_status",
+    "affiliate_join",
+    "affiliate_payout_link",
+    "affiliate_leave",
     "text2vox_tokens",
     "stem_split",
     "analyze",

@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.4.0 (unreleased)
+
+Affiliate program: join, read your status, get the payout setup link and leave, from Python or the command line.
+
+- `audial.affiliate_terms()` (needs no sign-in), `audial.affiliate_status()`,
+  `audial.affiliate_join(code=None, accept_terms=False, terms_version=None)`, `audial.affiliate_payout_link(country=None)` and
+  `audial.affiliate_leave(confirm=False)`.
+- The person must agree to the terms themselves: `affiliate_join` raises `AudialError` before any request unless
+  `accept_terms=True`, and sends `terms_version` as given, or the current version when it is None. `affiliate_leave` raises unless `confirm=True`.
+- The person finishes Stripe's identity and bank form themselves, through the link `affiliate_payout_link` returns.
+  The code is reserved at join and turns on after payout setup.
+- API refusals are `AudialAPIError` with the API's `code` (`CODE_TAKEN`, `CODE_INVALID`, `ALREADY_AFFILIATE`,
+  `TERMS_OUTDATED`, `NOT_AFFILIATE`, `COUNTRY_NOT_SUPPORTED`, `RECONNECT_REQUIRED`, `AFFILIATES_NOT_AVAILABLE`, ...).
+- CLI: `audial affiliate terms|join|status|payouts|leave`, each with `--json` and `--api-key`.
+
 ## Unreleased (docs only)
 
 The docs give credits as the API now counts them: a song uses 2 credits (a batch of 3 uses 6;
