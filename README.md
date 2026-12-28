@@ -25,7 +25,7 @@ Python SDK for the Audial API: split stems, get a song's BPM, key and sections, 
 
 Every account gets 2 free runs on any function. After that a plan is needed: $10 a month or $100 a year for 100 credits a month ([plans](https://www.audialmusic.ai/product/pricing?utm_source=github&utm_medium=readme&utm_campaign=sdk)).
 
-A song uses 2 credits (a batch of 3 uses 6). Text to Vocal uses 2 credits a render. A mashup or Add Vocals uses 4. Everything else uses 1, and the BPM and key check is free. On the free runs, a song is a 30-second preview and Text to Vocal sings up to 30 seconds. Every function's cost: [Credits and Free Runs](API_DOCUMENTATION.md#credits-and-free-runs).
+Every call uses 1 credit, a song run (any `batch_size`) and a Text to Vocal render included. A mashup or Add Vocals uses 4, and the BPM and key check is free. On the free runs, songs and Text to Vocal are full length.
 
 ## Overview
 
@@ -512,9 +512,7 @@ result = audial.generate_music("warm lofi hip hop, dusty drums", audio_duration=
 print(result["files"]["files"])   # the song, downloaded
 ```
 
-A song uses 2 credits, so `batch_size=3` uses 6; `understand` uses 1. On the free runs it makes
-one song of at most 30 seconds (a remix section must start in the first 30 seconds), and
-`result["execution"]["freePreview"]` is `{"seconds": 30}`. See
+A call uses 1 credit, whatever its `batch_size` (1–8), and counts as one of the free runs. See
 [Credits and Free Runs](API_DOCUMENTATION.md#credits-and-free-runs).
 
 ### Pipelines
@@ -649,10 +647,7 @@ result = audial.text2vox(
 The MIDI must be one note at a time: a single melody line, not chords or harmony. A file with
 chords or overlapping notes is refused before anything runs, and nothing is charged.
 
-A render uses 2 credits. On the free runs the melody may be up to 30 seconds long (2 minutes on a
-plan): a longer one is refused before anything runs, and no free run is used. The API answers
-HTTP 402 `FREE_PREVIEW_LIMIT` and the SDK raises `SubscriptionRequiredError` with the API's
-message, which says how long the melody is and what to change.
+A render uses 1 credit, and the melody may be up to 2 minutes long.
 
 #### Per-note lyrics
 
@@ -901,9 +896,7 @@ try:
 except AudialValidationError as e:
     print(f"Unusable input: {e} (position {e.position})")
 except SubscriptionRequiredError as e:
-    # HTTP 402: the free runs are used up, or a free run asked for more than its
-    # 30-second preview (e.response.json()["code"] == "FREE_PREVIEW_LIMIT"). The message
-    # is the API's own.
+    # HTTP 402: the free runs are used up. The message is the API's own.
     print(f"Subscription required: {e}")
 except AudialLimitReached as e:
     # No credits left this month, or fewer than this call needs (HTTP 402

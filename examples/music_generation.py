@@ -1,8 +1,7 @@
 """Example: Generate music using the Audial SDK."""
 import audial
 
-# Basic text-to-music. Each song uses 2 credits, so batch_size=2 uses 4. On the free runs
-# Audial makes one song of at most 30 seconds (result["execution"]["freePreview"] says so).
+# Basic text-to-music. A call uses 1 credit, whatever its batch_size.
 result = audial.generate_music(
     prompt="upbeat electronic dance track with driving bass and ethereal synths",
     audio_duration=60,

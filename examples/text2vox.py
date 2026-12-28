@@ -1,6 +1,6 @@
 """Example: Sing lyrics in the timbre of a reference voice clip.
 
-A render uses 2 credits. On the free runs the melody may be up to 30 seconds long
+A render uses 1 credit, and the melody may be up to 2 minutes long
 (see Credits and Free Runs in API_DOCUMENTATION.md).
 Exactly one of midi_file / melody_audio_file must be given.
 """
