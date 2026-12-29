@@ -575,7 +575,8 @@ class AudialProxy:
         original_file: Dict[str, Any],
         stems: List[str],
         target_bpm: Optional[float] = None,
-        target_key: Optional[str] = None
+        target_key: Optional[str] = None,
+        algorithm: str = "primaudio"
     ) -> Dict[str, Any]:
         """
         Run stem splitting on a file.
@@ -586,6 +587,7 @@ class AudialProxy:
             stems (List[str]): The stems to extract.
             target_bpm (float, optional): The target BPM.
             target_key (str, optional): The target key.
+            algorithm (str, optional): The separation model, sent as modelName. Defaults to "primaudio".
             
         Returns:
             Dict[str, Any]: The stem splitting results.
@@ -623,7 +625,7 @@ class AudialProxy:
             "splitStemsRequest": {
                 "targetBPM": target_bpm if target_bpm is not None else original_bpm,
                 "targetKey": target_key if target_key is not None else original_key,
-                "modelName": "primaudio",
+                "modelName": algorithm or "primaudio",
                 "originalBPM": original_bpm,
                 "originalKey": original_key,
                 "stemsRequested": stems
