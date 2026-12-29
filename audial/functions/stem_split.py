@@ -172,7 +172,8 @@ def stem_split(
                 original_file,
                 stems,
                 target_bpm,
-                target_key
+                target_key,
+                algorithm=algorithm
             )
             
             # Check if execution ID is returned

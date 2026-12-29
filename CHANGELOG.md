@@ -1,6 +1,11 @@
 # Changelog
 
-## 2.4.0 (unreleased)
+## 2.4.1
+
+- `stem_split(algorithm=...)` and the CLI's `--algorithm` now reach the API: the request always said `primaudio`
+  before, so `quintessound` was never used.
+
+## 2.4.0
 
 Affiliate program: join, read your status, get the payout setup link and leave, from Python or the command line.
 
