@@ -906,7 +906,7 @@ class AudialProxy:
     
     def run_generate_midi(
         self,
-        exe_id: str,
+        exe_id: Optional[str],
         midi_request: Dict[str, Any]
     ) -> Dict[str, Any]:
         """
@@ -923,7 +923,7 @@ class AudialProxy:
         user_id = get_user_id(self.api_key)
         
         # Add execution ID to the request if not already present
-        if "exeId" not in midi_request:
+        if "exeId" not in midi_request and exe_id:
             midi_request["exeId"] = exe_id
             
         # Add user ID to the request if not already present

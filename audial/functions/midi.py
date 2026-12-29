@@ -78,8 +78,8 @@ def generate_midi(
     
     # Execute workflow
     try:
-        execution = proxy.create_execution('midi')
-        exe_id = execution["exeId"]
+        # A stem request starts its own run: the API answers with it, and refuses an exeId.
+        exe_id = None if stem is not None else proxy.create_execution('midi')["exeId"]
         
         # Upload all files concurrently
         files_info = []
@@ -153,7 +153,14 @@ def generate_midi(
                 result = midi_result
             else:
                 result = None
+            if exe_id is None:
+                exe_id = (result or {}).get("exeId")
+                if not exe_id:
+                    raise AudialError("The API started no MIDI run for this stem")
         except Exception as e:
+            # A refused stem request (too long, too few credits, ...) started nothing to wait for.
+            if stem is not None:
+                raise
             print(f"Warning: MIDI generation request returned an error: {str(e)}")
             print("Will continue to check execution status in case processing is still occurring...")
             result = None

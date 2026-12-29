@@ -10,6 +10,8 @@ MIDI from one separated stem.
   refused with no charge.
 - `bpm` is sent only when you give one, so the tempo is detected from the audio. It used to be sent as 120 when
   left out.
+- A call with `stem` starts its own run (the API refuses an `exeId` there) and raises at once when the API
+  refuses it (too long, too few credits). An `other` stem gives one .mid file with all its notes.
 
 ## 2.4.1
 

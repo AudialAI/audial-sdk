@@ -86,3 +86,37 @@ def test_the_cli_refuses_an_unknown_stem():
     commands.setup_generate_midi_parser(parser.add_subparsers())
     with pytest.raises(SystemExit):
         parser.parse_args(["generate-midi", "x.wav", "--stem", "piano"])
+
+
+def test_a_stem_request_starts_its_own_run(audio_file, tmp_path):
+    proxy = _run(audio_file, tmp_path, stem="bass")
+    proxy.create_execution.assert_not_called()
+    (exe, request), _ = proxy.run_generate_midi.call_args
+    assert exe is None and "exeId" not in request
+    proxy.get_execution.assert_called_with("exe-1")
+
+
+def test_a_refused_stem_request_raises_at_once(audio_file, tmp_path):
+    from audial.api.exceptions import AudialAPIError
+
+    proxy = mock.MagicMock()
+    proxy.upload_file.return_value = {"filename": "bass.wav", "url": "https://storage.example/up"}
+    proxy.run_generate_midi.side_effect = AudialAPIError("This stem is 12:00 long.")
+    with mock.patch.object(MIDI_MODULE, "AudialProxy", mock.MagicMock(return_value=proxy)):
+        with pytest.raises(AudialError, match="12:00"):
+            generate_midi(audio_file, results_folder=str(tmp_path), stem="bass")
+    proxy.get_execution.assert_not_called()
+
+
+def test_the_proxy_leaves_exe_id_out_when_there_is_none(monkeypatch):
+    from audial.api import proxy as proxy_module
+
+    monkeypatch.setattr(proxy_module, "get_user_id", lambda *_: "u1")
+    monkeypatch.setattr(proxy_module, "get_auth_headers", lambda *_: {})
+    p = proxy_module.AudialProxy("k")
+    response = mock.MagicMock(status_code=200)
+    response.json.return_value = {"exeId": "exe-1", "state": "processing"}
+    p.session = mock.MagicMock()
+    p.session.post.return_value = response
+    p.run_generate_midi(None, {"userId": "u1", "files": [], "stem": "bass"})
+    assert "exeId" not in p.session.post.call_args.kwargs["json"]
