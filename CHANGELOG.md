@@ -12,6 +12,11 @@ MIDI from one separated stem.
   left out.
 - A call with `stem` starts its own run (the API refuses an `exeId` there) and raises at once when the API
   refuses it (too long, too few credits). An `other` stem gives one .mid file with all its notes.
+- `stem_split(algorithm=...)` and the CLI's `--algorithm` take Audial's Veraudio stem models: `"veraudio1.1"`,
+  `"veraudio1.3"` and `"veraudio1.5"` (medium, high and highest quality). They cost 2, 3 and 4 credits for each
+  stem asked for (16 for all four at 1.5) and need a subscription; `primaudio` and `quintessound` stay at 1 credit a
+  split. A failed split gives back the credits of the stems it did not deliver. An account that can't use Veraudio
+  gets `AudialAPIError` with the API's sentence, not an authentication error.
 
 ## 2.4.1
 

@@ -258,7 +258,7 @@ audial.stem_split(
 | `target_key` | str | No | `None` | Target key for pitch adjustment (e.g., "Cmaj", "Dmin") |
 | `results_folder` | str | No | `None` | Folder to save results (uses default if `None`) |
 | `api_key` | str | No | `None` | API key to use (uses default if `None`) |
-| `algorithm` | str | No | `"primaudio"` | Algorithm to use (`"primaudio"` or `"quintessound"`) |
+| `algorithm` | str | No | `"primaudio"` | Stem model: `"primaudio"` or `"quintessound"` (1 credit a split), or Veraudio `"veraudio1.1"` / `"veraudio1.3"` / `"veraudio1.5"` (medium / high / highest quality; 2 / 3 / 4 credits per stem asked for; subscribers only) |
 
 #### Available Stem Options
 
@@ -1751,6 +1751,7 @@ audial stem-split path/to/audio.mp3 --algorithm primaudio
 
 ```bash
 audial stem-split path/to/audio.mp3 --algorithm quintessound
+audial stem-split path/to/audio.mp3 --stems vocals --algorithm veraudio1.5
 ```
 
 #### Custom Results Folder

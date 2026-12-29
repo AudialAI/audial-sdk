@@ -291,7 +291,7 @@ result = audial.stem_split(
     stems=["vocals", "drums", "full_song_without_vocals"],
     target_bpm=120,
     target_key="Cmaj",
-    algorithm="primaudio"  # or "quintessound"
+    algorithm="primaudio"  # or "quintessound"; Veraudio: "veraudio1.1" / "veraudio1.3" / "veraudio1.5"
 )
 ```
 
