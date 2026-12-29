@@ -861,6 +861,7 @@ Convert audio to MIDI data.
 audial.generate_midi(
     file_path: Union[str, List[str]],
     bpm: Optional[float] = None,
+    stem: Optional[str] = None,
     results_folder: Optional[str] = None,
     api_key: Optional[str] = None
 ) -> Dict[str, Any]
@@ -871,7 +872,8 @@ audial.generate_midi(
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `file_path` | str or List[str] | Yes | - | Path to one or more audio files |
-| `bpm` | float | No | `None` | Override BPM for the MIDI generation |
+| `bpm` | float | No | `None` | The tempo written into the MIDI, 30–300. Leave it out and the tempo is detected from the audio |
+| `stem` | str | Yes, for a separated stem | `None` | Which stem the file is: `"bass"`, `"drums"`, `"vocals"` or `"other"`. One stem per call. Each call costs 2 credits (4 if the stem is longer than 5 minutes), or one free run; stems over 10 minutes can't be converted |
 | `results_folder` | str | No | `None` | Folder to save results (uses default if `None`) |
 | `api_key` | str | No | `None` | API key to use (uses default if `None`) |
 
@@ -888,14 +890,11 @@ A dictionary containing:
 ```python
 import audial
 
-# Generate MIDI from a single file
-midi = audial.generate_midi("path/to/audio.mp3", bpm=120)
+# MIDI from one separated stem (split a full song with audial.stem_split first)
+midi = audial.generate_midi("drums.wav", stem="drums")
 
-# Generate MIDI from multiple files
-midi = audial.generate_midi(
-    ["path/to/file1.mp3", "path/to/file2.mp3"],
-    bpm=140
-)
+# Give the tempo to override the detected one
+midi = audial.generate_midi("bass.wav", stem="bass", bpm=124)
 
 # Access the MIDI files
 for midi_file, file_path in midi["files"]["files"].items():
