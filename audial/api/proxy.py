@@ -610,8 +610,8 @@ class AudialProxy:
         
         # Ensure key is not null
         if original_key is None:
-            print("WARNING: original_key is required but not found, using default 'C'")
-            original_key = "C"
+            print("WARNING: original_key is required but not found, using default 'Cmaj'")
+            original_key = "Cmaj"
         
         # Structure the request exactly like the frontend does
         data = {

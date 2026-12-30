@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.1
+
+`stem_split` passes on the API's answer at once.
+
+- A refused split (for example 403 `VERAUDIO_NOT_AVAILABLE` on an account the Veraudio models aren't open to, or a
+  400 for a bad request) raises `AudialAPIError` with the API's sentence, status and code. It used to be swallowed,
+  and the SDK then polled for up to 15 minutes.
+- A split whose run fails raises at the first poll that sees it, with the run's error.
+- The SDK's own errors keep their type (`AudialAPIError`, `AudialAuthError`) instead of being rewrapped.
+- When the analysis finds no key, `Cmaj` is sent instead of `C`, which the API refuses (it needs a mode).
+
 ## 2.5.0
 
 MIDI from one separated stem.
