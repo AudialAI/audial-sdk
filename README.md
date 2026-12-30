@@ -291,7 +291,7 @@ result = audial.stem_split(
     stems=["vocals", "drums", "full_song_without_vocals"],
     target_bpm=120,
     target_key="Cmaj",
-    algorithm="primaudio"  # or "quintessound"
+    algorithm="primaudio"  # or "quintessound"; Veraudio: "veraudio1.1" / "veraudio1.3" / "veraudio1.5"
 )
 ```
 
@@ -493,14 +493,16 @@ Convert audio to MIDI:
 
 ```python
 # Single file
-midi = audial.generate_midi("path/to/audio.mp3", bpm=120)
+# One separated stem per call: say which stem it is
+midi = audial.generate_midi("drums.wav", stem="drums")
 
-# Multiple files
-midi = audial.generate_midi(
-    ["path/to/file1.mp3", "path/to/file2.mp3"],
-    bpm=140
-)
+# The tempo is detected from the audio; give it to override
+midi = audial.generate_midi("bass.wav", stem="bass", bpm=124)
 ```
+
+`stem` is `"bass"`, `"drums"`, `"vocals"` or `"other"`. Each call costs 2 credits (4 if the stem is
+longer than 5 minutes), or one free run. Stems over 10 minutes can't be converted. To get stems
+from a full song, run `audial.stem_split` first.
 
 ### Music Generation
 
@@ -813,7 +815,7 @@ audial pipeline sample-pack audio.mp3 --genre "Tech House" --components drums ba
 audial pipeline segmentation audio.mp3 --json
 
 # MIDI generation
-audial generate-midi audio.mp3 --bpm 120
+audial generate-midi drums.wav --stem drums --bpm 120
 
 # Sound-to-Vital resynthesis
 audial sound2vital clip.wav

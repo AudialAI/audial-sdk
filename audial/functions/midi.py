@@ -19,9 +19,13 @@ from audial import warmup as warmup_module
 from audial.utils.config import get_api_key, get_results_folder, get_user_id
 from audial.utils.file_utils import download_execution_file
 
+MIDI_STEMS = ("bass", "drums", "vocals", "other")
+
+
 def generate_midi(
     file_path: Union[str, List[str]],
     bpm: Optional[float] = None,
+    stem: Optional[str] = None,
     results_folder: Optional[str] = None,
     api_key: Optional[str] = None,
     max_wait: float = 900,
@@ -32,7 +36,11 @@ def generate_midi(
     
     Args:
         file_path (str or List[str]): Path to one or more audio files.
-        bpm (float, optional): Override BPM for the MIDI generation.
+        bpm (float, optional): The song's tempo, written into the MIDI so it lines up in a DAW.
+            Leave it out to let Audial detect it from the audio.
+        stem (str, optional): Which separated stem the file is: "bass", "drums", "vocals" or
+            "other". Audial's MIDI engine makes MIDI from one stem per request and needs it;
+            accounts still on the older MIDI tool ignore it.
         results_folder (str, optional): Folder to save results. Uses default if None.
         api_key (str, optional): API key to use. Uses default if None.
         max_wait: Seconds to wait for the job before raising AudialAPIError. Default 900
@@ -48,6 +56,9 @@ def generate_midi(
         AudialAPIError: If the job does not finish within ``max_wait`` seconds.
         AudialError: If MIDI generation fails.
     """
+    if stem is not None and stem not in MIDI_STEMS:
+        raise ValueError(f"stem must be bass, drums, vocals or other, not {stem!r}")
+
     # Initialize configuration
     api_key = api_key or get_api_key()
     user_id = get_user_id()
@@ -67,8 +78,8 @@ def generate_midi(
     
     # Execute workflow
     try:
-        execution = proxy.create_execution('midi')
-        exe_id = execution["exeId"]
+        # A stem request starts its own run: the API answers with it, and refuses an exeId.
+        exe_id = None if stem is not None else proxy.create_execution('midi')["exeId"]
         
         # Upload all files concurrently
         files_info = []
@@ -117,20 +128,21 @@ def generate_midi(
 
         print(f"Uploaded {len(files_info)} file(s)")
         
-        # If BPM is not provided, use default
+        # Without a BPM the API detects the tempo from the audio (it used to be sent as 120).
         if bpm is None:
-            bpm = 120
-            print(f"No BPM specified, using default of {bpm}")
+            print("No BPM specified: Audial will detect the tempo")
         else:
             print(f"Using specified BPM: {bpm}")
-        
-        # Prepare MIDI generation request payload to match the UI structure exactly
+
         print("Starting MIDI generation...")
         midi_request = {
             "userId": user_id,
             "files": files_info,
-            "bpm": bpm
         }
+        if bpm is not None:
+            midi_request["bpm"] = bpm
+        if stem is not None:
+            midi_request["stem"] = stem
         
         # Run MIDI generation and get initial result
         midi_result = None
@@ -141,7 +153,14 @@ def generate_midi(
                 result = midi_result
             else:
                 result = None
+            if exe_id is None:
+                exe_id = (result or {}).get("exeId")
+                if not exe_id:
+                    raise AudialError("The API started no MIDI run for this stem")
         except Exception as e:
+            # A refused stem request (too long, too few credits, ...) started nothing to wait for.
+            if stem is not None:
+                raise
             print(f"Warning: MIDI generation request returned an error: {str(e)}")
             print("Will continue to check execution status in case processing is still occurring...")
             result = None

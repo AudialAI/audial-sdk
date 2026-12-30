@@ -588,6 +588,7 @@ class AudialProxy:
             target_bpm (float, optional): The target BPM.
             target_key (str, optional): The target key.
             algorithm (str, optional): The separation model, sent as modelName. Defaults to "primaudio".
+                One of primaudio, quintessound, veraudio1.1, veraudio1.3, veraudio1.5 (see stem_split).
             
         Returns:
             Dict[str, Any]: The stem splitting results.
@@ -642,6 +643,14 @@ class AudialProxy:
             
             # Check for errors
             _check_subscription_required(response)
+            # A Veraudio model the account can't use is not a sign-in problem: say what the API said.
+            if response.status_code == 403:
+                try:
+                    refused = response.json()
+                except ValueError:
+                    refused = None
+                if isinstance(refused, dict) and refused.get("code") == "VERAUDIO_NOT_AVAILABLE":
+                    raise AudialAPIError(f"API error: {refused.get('error') or 'Veraudio is not available'}")
             if response.status_code == 401 or response.status_code == 403:
                 raise AudialAuthError(f"Authentication failed: {response.status_code}")
             
@@ -906,7 +915,7 @@ class AudialProxy:
     
     def run_generate_midi(
         self,
-        exe_id: str,
+        exe_id: Optional[str],
         midi_request: Dict[str, Any]
     ) -> Dict[str, Any]:
         """
@@ -923,7 +932,7 @@ class AudialProxy:
         user_id = get_user_id(self.api_key)
         
         # Add execution ID to the request if not already present
-        if "exeId" not in midi_request:
+        if "exeId" not in midi_request and exe_id:
             midi_request["exeId"] = exe_id
             
         # Add user ID to the request if not already present

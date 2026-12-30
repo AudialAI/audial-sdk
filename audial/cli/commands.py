@@ -90,7 +90,9 @@ def setup_generate_midi_parser(subparsers):
         help='Generate MIDI data from one or more audio files'
     )
     parser.add_argument('file_paths', nargs='+', help='Path to one or more audio files')
-    parser.add_argument('--bpm', type=float, help='Override BPM for the MIDI generation')
+    parser.add_argument('--bpm', type=float, help='Tempo written into the MIDI (detected from the audio if left out)')
+    parser.add_argument('--stem', choices=['bass', 'drums', 'vocals', 'other'],
+                        help='Which separated stem the file is (one stem per run)')
     parser.add_argument('--results-folder', help='Folder to save results (uses default if not specified)')
     parser.add_argument('--api-key', help='API key to use (uses default if not specified)')
     parser.set_defaults(func=generate_midi_command)
@@ -204,8 +206,11 @@ def setup_stem_split_parser(subparsers):
                        help='List of stems to extract (default: vocals drums bass other)')
     parser.add_argument('--target-bpm', type=float, help='Target BPM for tempo adjustment')
     parser.add_argument('--target-key', help='Target key for pitch adjustment')
-    parser.add_argument('--algorithm', default='primaudio', choices=['primaudio', 'quintessound'],
-                      help='Algorithm to use for stem separation (default: primaudio)')
+    parser.add_argument('--algorithm', default='primaudio',
+                      choices=['primaudio', 'quintessound', 'veraudio1.1', 'veraudio1.3', 'veraudio1.5'],
+                      help='Stem model (default: primaudio). primaudio and quintessound cost 1 credit a split. '
+                           'Veraudio 1.1 / 1.3 / 1.5 (medium / high / highest quality, subscribers only) cost '
+                           '2 / 3 / 4 credits for each stem asked for.')
     parser.add_argument('--results-folder', help='Folder to save results (uses default if not specified)')
     parser.add_argument('--api-key', help='API key to use (uses default if not specified)')
     parser.set_defaults(func=stem_split_command)
@@ -781,6 +786,7 @@ def generate_midi_command(args) -> Dict[str, Any]:
         result = generate_midi(
             file_path=args.file_paths,
             bpm=args.bpm,
+            stem=getattr(args, "stem", None),
             results_folder=args.results_folder,
             api_key=args.api_key,
             on_progress=warmup_reporter("generate_midi", args),
