@@ -19,6 +19,10 @@ from audial.api.exceptions import AudialError, AudialAPIError
 from audial import warmup as warmup_module
 from audial.utils.config import get_api_key, get_results_folder, get_user_id
 
+class _RunFailed(AudialError):
+    """The run's record says it failed: raised past the polling loop's retry."""
+
+
 def are_all_stems_complete(available_stems, requested_stems):
     """
     Check if all requested stems are present in the available stems.
@@ -153,7 +157,7 @@ def stem_split(
             bpm = 120  # Default BPM
             
         if key is None:
-            key = "C"  # Default key
+            key = "Cmaj"  # Default key: the API needs a mode (Cmaj or Cmin)
         
         # Prepare stem request payload
         original_file = {
@@ -170,7 +174,8 @@ def stem_split(
         new_exe_id = exe_id
         
         try:
-            # Run stem splitting
+            # Run stem splitting. A refusal (any answer the API gave, 4xx or 5xx) is raised as it is,
+            # with its sentence and code: polling a run the API refused would wait out the timeout.
             response = proxy.run_stem_splitter(
                 exe_id,
                 original_file,
@@ -192,7 +197,10 @@ def stem_split(
                 # No immediate stems, need to poll
                 response = None
                 
-        except Exception as e:
+        except AudialAPIError as e:
+            # Only a request that got no answer (a timeout on a long split) goes on to polling.
+            if getattr(e, "status_code", None) is not None:
+                raise
             response = None
         
         # If we need to poll for results
@@ -240,12 +248,14 @@ def stem_split(
                     # Check if execution failed
                     elif state == "failed":
                         error = execution_result.get("error", "Unknown error")
-                        raise AudialError(f"Stem splitting failed: {error}")
+                        raise _RunFailed(f"Stem splitting failed: {error}")
                     
                     # If not complete, wait with backoff
                     wait_time = min(max_backoff, backoff * (1 + attempt * 0.1))
                     time.sleep(wait_time)
                     
+                except _RunFailed:
+                    raise
                 except Exception as e:
                     time.sleep(backoff)
         else:
@@ -335,6 +345,9 @@ def stem_split(
         else:
             raise AudialError("Failed to download any stem files")
     
+    except AudialError:
+        # The SDK's own errors keep their type, status and code (an API refusal, a failed run).
+        raise
     except Exception as e:
         # Handle errors
         raise AudialError(f"Stem splitting failed: {str(e)}")
