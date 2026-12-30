@@ -650,20 +650,33 @@ class AudialProxy:
                 except ValueError:
                     refused = None
                 if isinstance(refused, dict) and refused.get("code") == "VERAUDIO_NOT_AVAILABLE":
-                    raise AudialAPIError(f"API error: {refused.get('error') or 'Veraudio is not available'}")
+                    raise AudialAPIError(
+                        f"API error: {refused.get('error') or 'Veraudio is not available'}",
+                        status_code=403,
+                        response=response,
+                        code="VERAUDIO_NOT_AVAILABLE",
+                    )
             if response.status_code == 401 or response.status_code == 403:
                 raise AudialAuthError(f"Authentication failed: {response.status_code}")
             
             if response.status_code >= 400:
+                # The status and code go with the error: stem_split raises an answer at once and
+                # polls only after a request that got none (status None).
                 error_message = f"API error: {response.status_code}"
+                code = None
                 try:
                     error_data = response.json()
-                    if isinstance(error_data, dict) and "error" in error_data:
-                        error_message = f"API error: {error_data['error']}"
+                    if isinstance(error_data, dict):
+                        if "error" in error_data:
+                            error_message = f"API error: {error_data['error']}"
+                        if isinstance(error_data.get("code"), str):
+                            code = error_data["code"]
                 except (ValueError, KeyError):
                     pass
                 
-                raise AudialAPIError(error_message)
+                raise AudialAPIError(
+                    error_message, status_code=response.status_code, response=response, code=code
+                )
             
             return response.json()
             
