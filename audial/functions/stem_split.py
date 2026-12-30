@@ -198,8 +198,9 @@ def stem_split(
                 response = None
                 
         except AudialAPIError as e:
-            # Only a request that got no answer (a timeout on a long split) goes on to polling.
-            if getattr(e, "status_code", None) is not None:
+            # Only a request that got no answer from the API goes on to polling: a timeout on a long
+            # split (status None) or the gateway's 502/503/504. Every other answer is raised.
+            if getattr(e, "status_code", None) not in (None, 502, 503, 504):
                 raise
             response = None
         

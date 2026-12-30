@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.2
+
+The `stem_split` fix of 2.5.1 now works against the real API.
+
+- The stem split request's errors now carry the HTTP status and the API's code (`AudialAPIError.status_code`,
+  `.code`). In 2.5.1 they had neither, so a refusal such as 403 `VERAUDIO_NOT_AVAILABLE` still went on to polling.
+- A split request that got no answer from the API (a timeout, or a gateway 502, 503 or 504) still goes on to
+  polling, since the split may be running.
+
 ## 2.5.1
 
 `stem_split` passes on the API's answer at once.

@@ -854,7 +854,7 @@ def test_status_names_cover_the_add_ons():
 
 
 def test_version():
-    assert audial.__version__ == "2.5.1"
+    assert audial.__version__ == "2.5.2"
 
 
 def test_segment_keeps_the_15_positional_order():
