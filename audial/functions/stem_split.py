@@ -78,7 +78,7 @@ def stem_split(
         api_key (str, optional): API key to use. Uses default if None.
         algorithm (str, optional): The stem model. Defaults to "primaudio".
             "primaudio" and "quintessound" cost 1 credit a split. "veraudio1.1", "veraudio1.3" and
-            "veraudio1.5" are Audial's Veraudio models at medium, high and highest quality: 2, 3 and 4
+            "veraudio1.5" are Audial's Veraudio models: 2, 3 and 4
             credits for each stem asked for (16 for all four at 1.5), subscribers only, and slower at
             higher quality. A failed split gives back the credits of the stems it did not deliver.
         on_progress (callable, optional): Called with the execution record
