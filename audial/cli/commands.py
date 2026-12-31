@@ -209,7 +209,7 @@ def setup_stem_split_parser(subparsers):
     parser.add_argument('--algorithm', default='primaudio',
                       choices=['primaudio', 'quintessound', 'veraudio1.1', 'veraudio1.3', 'veraudio1.5'],
                       help='Stem model (default: primaudio). primaudio and quintessound cost 1 credit a split. '
-                           'Veraudio 1.1 / 1.3 / 1.5 (medium / high / highest quality, subscribers only) cost '
+                           'Veraudio 1.1 / 1.3 / 1.5 (subscribers only) cost '
                            '2 / 3 / 4 credits for each stem asked for.')
     parser.add_argument('--results-folder', help='Folder to save results (uses default if not specified)')
     parser.add_argument('--api-key', help='API key to use (uses default if not specified)')
